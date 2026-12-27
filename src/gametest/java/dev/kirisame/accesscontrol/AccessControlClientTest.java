@@ -178,6 +178,25 @@ public final class AccessControlClientTest implements FabricClientGameTest {
             context.waitTicks(5);
             context.runOnClient(client -> client.inGameHud.getChatHud().clear(false));
             context.takeScreenshot("adjacent_gates_connected");
+            server.runCommand("tp @a 6.0 92.2 -5.0 200 35");
+            context.waitTicks(5);
+            context.takeScreenshot("adjacent_gates_railing");
+            // A pair of glass leaves must read as one clear pane without a middle seam.
+            server.runOnServer(s -> {
+                var world = s.getOverworld();
+                for (int i = 0; i < 2; i++) {
+                    BlockPos pos = new BlockPos(-3 + i, 91, -7);
+                    BlockState state = AccessControl.GLASS_DOOR.getDefaultState().with(DoorBlock.FACING, Direction.SOUTH)
+                            .with(DoorBlock.HINGE, i == 0 ? net.minecraft.block.enums.DoorHinge.LEFT : net.minecraft.block.enums.DoorHinge.RIGHT);
+                    world.setBlockState(pos, state.with(DoorBlock.HALF, DoubleBlockHalf.LOWER));
+                    world.setBlockState(pos.up(), state.with(DoorBlock.HALF, DoubleBlockHalf.UPPER));
+                }
+            });
+            server.runCommand("fill -4 91 -9 -1 93 -9 minecraft:air");
+            server.runCommand("tp @a -1.2 91 -4.2 160 12");
+            context.waitTicks(10);
+            context.runOnClient(client -> client.inGameHud.getChatHud().clear(false));
+            context.takeScreenshot("glass_double_door");
             server.runOnServer(s -> s.getOverworld().breakBlock(adjacent, false));
             context.waitTicks(5);
             context.runOnClient(client -> {

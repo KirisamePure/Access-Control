@@ -2,6 +2,7 @@
   "parent": "minecraft:block/block",
   "ambientocclusion": false,
   "textures": {
+    "fence": "accesscontrol:block/gate_fence",
     "body": "accesscontrol:block/gate_body",
     "particle": "accesscontrol:block/gate_body"
   },
@@ -9,32 +10,154 @@
     {
       "from": [
         8,
-        0,
-        1
+        4,
+        7
       ],
       "to": [
         16,
         6,
-        15
+        9
       ],
       "faces": {
         "north": {
-          "texture": "#body"
+          "texture": "#fence",
+          "uv": [
+            0,
+            0,
+            2,
+            8
+          ],
+          "rotation": 90
         },
         "south": {
-          "texture": "#body"
-        },
-        "east": {
-          "texture": "#body"
-        },
-        "west": {
-          "texture": "#body"
+          "texture": "#fence",
+          "uv": [
+            0,
+            0,
+            2,
+            8
+          ],
+          "rotation": 90
         },
         "up": {
-          "texture": "#body"
+          "texture": "#fence",
+          "uv": [
+            0,
+            0,
+            2,
+            8
+          ],
+          "rotation": 90
         },
         "down": {
-          "texture": "#body"
+          "texture": "#fence",
+          "uv": [
+            0,
+            0,
+            2,
+            8
+          ],
+          "rotation": 90
+        }
+      }
+    },
+    {
+      "from": [
+        9.5,
+        0,
+        7.5
+      ],
+      "to": [
+        10.5,
+        4,
+        8.5
+      ],
+      "faces": {
+        "north": {
+          "texture": "#fence",
+          "uv": [
+            0,
+            0,
+            1,
+            4
+          ]
+        },
+        "south": {
+          "texture": "#fence",
+          "uv": [
+            0,
+            0,
+            1,
+            4
+          ]
+        },
+        "east": {
+          "texture": "#fence",
+          "uv": [
+            0,
+            0,
+            1,
+            4
+          ]
+        },
+        "west": {
+          "texture": "#fence",
+          "uv": [
+            0,
+            0,
+            1,
+            4
+          ]
+        }
+      }
+    },
+    {
+      "from": [
+        13.5,
+        0,
+        7.5
+      ],
+      "to": [
+        14.5,
+        4,
+        8.5
+      ],
+      "faces": {
+        "north": {
+          "texture": "#fence",
+          "uv": [
+            0,
+            0,
+            1,
+            4
+          ]
+        },
+        "south": {
+          "texture": "#fence",
+          "uv": [
+            0,
+            0,
+            1,
+            4
+          ]
+        },
+        "east": {
+          "texture": "#fence",
+          "uv": [
+            0,
+            0,
+            1,
+            4
+          ]
+        },
+        "west": {
+          "texture": "#fence",
+          "uv": [
+            0,
+            0,
+            1,
+            4
+          ]
         }
       }
     }

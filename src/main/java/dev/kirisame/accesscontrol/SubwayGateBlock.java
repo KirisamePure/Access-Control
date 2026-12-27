@@ -171,11 +171,11 @@ public final class SubwayGateBlock extends SlidingDoorBlock {
             case CENTER -> Block.createCuboidShape(0, upper ? 0 : 4, 7, 16, upper ? 4 : 16, 9);
         };
         if (connectsOutward(state, world, pos)) {
-            // Join the outer half of each cabinet; the two halves close the bypass
-            // between neighboring lanes, even while either lane is open.
+            // Thin railing between cabinets. Solid across the bars, so the bypass
+            // stays closed even while either lane is open.
             VoxelShape connector = state.get(PART) == Part.LEFT
-                    ? Block.createCuboidShape(0, 0, 1, 8, upper ? 6 : 16, 15)
-                    : Block.createCuboidShape(8, 0, 1, 16, upper ? 6 : 16, 15);
+                    ? Block.createCuboidShape(0, 0, 7, 8, upper ? 6 : 16, 9)
+                    : Block.createCuboidShape(8, 0, 7, 16, upper ? 6 : 16, 9);
             shape = VoxelShapes.union(shape, connector);
         }
         return rotate(shape, state.get(FACING));

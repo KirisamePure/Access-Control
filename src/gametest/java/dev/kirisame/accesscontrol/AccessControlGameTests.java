@@ -46,6 +46,16 @@ public final class AccessControlGameTests {
         context.complete();
     }
 
+    @GameTest public void emptyHandIsDenied(TestContext context) {
+        BlockPos pos = reader(context, 1);
+        AccessControl.READER.onUse(context.getWorld().getBlockState(pos), context.getWorld(), pos,
+                context.createMockPlayer(GameMode.SURVIVAL), new BlockHitResult(pos.toCenterPos(), Direction.NORTH, pos, false));
+        BlockState state = context.getWorld().getBlockState(pos);
+        check(context, state.get(ReaderBlock.STATUS) == 2, "Empty hand got no denial feedback");
+        check(context, !state.get(ReaderBlock.POWERED), "Empty hand powered the reader");
+        context.complete();
+    }
+
     @GameTest(maxTicks = 60) public void renewedPulseSurvivesOldTimer(TestContext context) {
         BlockPos pos = reader(context, 3);
         swipe(context, pos, 4);

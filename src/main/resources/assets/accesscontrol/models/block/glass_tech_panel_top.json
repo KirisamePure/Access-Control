@@ -39,16 +39,31 @@
           ]
         },
         "east": {
-          "texture": "#top"
+          "texture": "#top",
+          "uv": [
+            0,
+            0,
+            0.5,
+            16
+          ]
         },
         "west": {
-          "texture": "#top"
+          "texture": "#top",
+          "uv": [
+            0,
+            0,
+            0.5,
+            16
+          ]
         },
         "up": {
-          "texture": "#top"
-        },
-        "down": {
-          "texture": "#top"
+          "texture": "#top",
+          "uv": [
+            0,
+            0,
+            16,
+            0.5
+          ]
         }
       }
     }

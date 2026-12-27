@@ -209,8 +209,7 @@ def make_language():
         'block.accesscontrol.windowed_sliding_tech_door': '观察窗科技移门',
         'message.accesscontrol.granted': '验证通过 · 所需权限 L%s',
         'message.accesscontrol.denied': '权限不足 · 需要 L%s 或更高级门禁卡',
-        'message.accesscontrol.use_card': '请手持门禁卡刷卡；OP 潜行右键可配置',
-        'message.accesscontrol.op_only': '只有 OP 可以配置门禁',
+        'message.accesscontrol.op_only': '权限不足 · 无法修改门禁设置',
         'message.accesscontrol.config_saved': '门禁已设置为 L%s 及以上可通行',
         'message.accesscontrol.config_rejected': '配置失败：请靠近门禁并确认 OP 权限',
         'screen.accesscontrol.title': '门禁权限配置',
@@ -226,7 +225,7 @@ def make_language():
         'Access Control', 'Card Reader', 'Sealed Iron Security Door', 'Windowed Iron Security Door',
         'Sealed Sliding Tech Door', 'Windowed Sliding Tech Door',
         'Access granted · Required clearance L%s', 'Access denied · Clearance L%s or higher required',
-        'Use an access card; operators can sneak-use to configure', 'Only operators can configure readers',
+        'Access denied · You cannot change these settings',
         'Reader now requires clearance L%s or higher', 'Configuration rejected: check operator permission and distance',
         'Reader Configuration', 'Choose minimum clearance', 'L%s and higher cards are accepted', 'Save',
         'Reader grants access', 'Reader denies access', 'Pneumatic door opens', 'Pneumatic door closes']))
@@ -289,14 +288,16 @@ def make_expansion():
         im = Image.new('RGBA', (32, 64), (83, 197, 219, 42) if glass else '#d7dedf')
         d = ImageDraw.Draw(im)
         if glass:
-            d.rectangle((0, 0, 31, 63), outline='#608999')
-            d.line((1, 1, 1, 62), fill='#6bf4ef')
-            d.line((30, 1, 30, 62), fill='#6bf4ef')
-            for y in (5, 59): d.line((4, y, 27, y), fill='#c3ffff', width=1)
-            for y in (12, 40):
-                d.line((5, y + 4, 14, y), fill=(201, 255, 255, 100), width=1)
-                d.line((17, y + 5, 26, y + 1), fill=(201, 255, 255, 75), width=1)
-            d.rectangle((24, 29, 27, 35), fill='#174c60', outline='#80fff3')
+            # One continuous sheet over both halves: nothing opaque crosses the
+            # block seam, and the sides stay clear so paired leaves read as one pane.
+            for x in range(32):
+                for y in range(64):
+                    if (x + y) % 96 in (34, 35, 36, 37, 38, 42, 43):
+                        im.putpixel((x, y), (190, 240, 250, 66))
+            for x in (0, 31): d.line((x, 0, x, 63), fill=(150, 226, 238, 120))
+            for y0, y1, light in [(0, 2, 3), (61, 63, 60)]:
+                d.rectangle((0, y0, 31, y1), fill='#5b7f8e')
+                d.line((0, light, 31, light), fill='#6bf4ef')
         else:
             d.rectangle((0, 0, 31, 63), outline='#344653', width=2)
             for x in (3, 26): d.rectangle((x, 3, x + 2, 60), fill='#f3a542')
@@ -312,6 +313,12 @@ def make_expansion():
             texture(f'block/{name}_{part}', im.crop(region))
             elem = box([0, 0, 14 if glass else 13], [16, 16, 15.5 if glass else 16], '#' + part)
             for side in ['north', 'south']: elem['faces'][side]['uv'] = [0, 0, 16, 16]
+            if glass:
+                # Internal faces between the halves would show through as a seam.
+                del elem['faces']['up' if half == 'lower' else 'down']
+                for side in ['east', 'west']: elem['faces'][side]['uv'] = [0, 0, .5, 16]
+                edge = [0, 15.5, 16, 16] if half == 'lower' else [0, 0, 16, .5]
+                elem['faces']['down' if half == 'lower' else 'up']['uv'] = edge
             geometry[half] = [elem]
         variants = panel_models(panel, {'bottom': f'accesscontrol:block/{name}_bottom',
             'top': f'accesscontrol:block/{name}_top', 'panel': f'accesscontrol:block/{name}_bottom'}, geometry)
@@ -324,6 +331,10 @@ def make_expansion():
     body = Image.new('RGBA', (32, 32), '#9eafb6'); d = ImageDraw.Draw(body)
     for y in range(1, 32, 4): d.line((0, y, 31, y), fill='#abbac0')
     texture('block/gate_body', body)
+    fence = Image.new('RGBA', (32, 32), '#7f929b'); d = ImageDraw.Draw(fence)
+    # Two-pixel bars and rails: lit edge, darker edge, in the cabinet's palette.
+    for x in range(0, 32, 2): d.line((x, 0, x, 31), fill='#b4c2c7')
+    texture('block/gate_fence', fence)
     for part in ['bottom', 'top']:
         im = Image.new('RGBA', (32, 32), '#0d1720'); d = ImageDraw.Draw(im)
         d.rectangle((0, 0, 31, 31), outline='#344654', width=2)
@@ -358,12 +369,26 @@ def make_expansion():
         panel_models(f'gate_{side}_post', {'body': 'accesscontrol:block/gate_body',
             'front_bottom': 'accesscontrol:block/gate_front_bottom', 'front_top': 'accesscontrol:block/gate_front_top',
             'scanner': 'accesscontrol:block/gate_scanner'}, geom)
-        # Matching metal fills the outward half only when another lane is adjacent.
-        # Unlike a rear filler wall, this is part of the cabinet and its collision.
+        # An iron railing spans the outward half only when another lane is adjacent.
+        # Bars mirror around the half's center, so either orientation lines up.
         link_x0, link_x1 = (0, 8) if side == 'left' else (8, 16)
-        panel_models(f'gate_{side}_link', {'body': 'accesscontrol:block/gate_body'}, {
-            'lower': [box([link_x0, 0, 1], [link_x1, 16, 15], '#body')],
-            'upper': [box([link_x0, 0, 1], [link_x1, 6, 15], '#body')]})
+        def bar(start, end, *hidden):
+            e = box(start, end, '#fence')
+            for face in hidden: del e['faces'][face]
+            (x0_, y0_, z0_), (x1_, y1_, z1_) = start, end
+            for face in e['faces']:
+                if x1_ - x0_ > 1:  # Horizontal rail: turn the brushed highlight sideways.
+                    e['faces'][face] |= {'uv': [0, 0, y1_ - y0_ if face in ('north', 'south') else z1_ - z0_, 8], 'rotation': 90}
+                else:
+                    e['faces'][face]['uv'] = [0, 0, 1, y1_ - y0_ if face not in ('up', 'down') else 1]
+            return e
+        bars = [link_x0 + 1.5, link_x0 + 5.5]
+        panel_models(f'gate_{side}_link', {'fence': 'accesscontrol:block/gate_fence', 'body': 'accesscontrol:block/gate_body'}, {
+            'lower': [bar([link_x0, 1.5, 7], [link_x1, 3.5, 9], 'east', 'west')]
+                + [bar([x, 0, 7.5], [x + 1, 1.5, 8.5], 'up') for x in bars]
+                + [bar([x, 3.5, 7.5], [x + 1, 16, 8.5], 'up', 'down') for x in bars],
+            'upper': [bar([link_x0, 4, 7], [link_x1, 6, 9], 'east', 'west')]
+                + [bar([x, 0, 7.5], [x + 1, 4, 8.5], 'up', 'down') for x in bars]})
         wing = Image.new('RGBA', (32, 32)); d = ImageDraw.Draw(wing)
         d.polygon([(0, 0), (31, 12), (26, 20), (0, 31)], fill='#f5cb50', outline='#bc8f29', width=1)
         d.line((3, 3, 27, 13), fill='#ffe9a4')
@@ -463,12 +488,10 @@ def make_biometrics():
     write_json(tag, data)
     zh = {
         'block.accesscontrol.biometric_reader': '生物识别门禁',
-        'message.accesscontrol.op_only': '只有创造模式的 OP 可以修改门禁配置',
         'message.accesscontrol.config_rejected': '配置失败：请靠近门禁，并确认处于创造模式且拥有 OP 权限',
-        'message.accesscontrol.use_card': '请手持门禁卡刷卡；创造模式 OP 潜行右键可配置',
         'message.accesscontrol.empty_hands': '请腾空双手，再右键进行生物识别',
         'message.accesscontrol.bio_granted': '身份识别通过 · 欢迎通行',
-        'message.accesscontrol.bio_denied': '身份识别失败 · 你不在此门禁的白名单中',
+        'message.accesscontrol.bio_denied': '权限不足 · 身份未获授权',
         'message.accesscontrol.whitelist_saved': '生物识别白名单已保存，共 %s 人',
         'screen.accesscontrol.biometric_title': '生物识别 · 玩家白名单',
         'screen.accesscontrol.whitelist_hint': '点击玩家添加或移除；[+] 表示已授权',
@@ -479,11 +502,10 @@ def make_biometrics():
         'screen.accesscontrol.whitelist_full': '白名单最多允许 64 人',
     }
     en = dict(zip(zh, [
-        'Biometric Reader', 'Only creative-mode operators can configure access control',
+        'Biometric Reader',
         'Configuration rejected: stay nearby and use creative mode with OP permission',
-        'Use an access card; creative operators can sneak-use to configure',
         'Empty both hands to use biometric identification', 'Identity verified · Access granted',
-        'Access denied · Your identity is not whitelisted', 'Biometric whitelist saved: %s player(s)',
+        'Access denied · Identity not authorized', 'Biometric whitelist saved: %s player(s)',
         'Biometric Reader Whitelist', 'Click a player to toggle; [+] means allowed', 'Allowed: %s / 64',
         'Online name or full UUID', 'Add', 'Select an online player or enter a full UUID', 'Maximum 64 allowed players']))
     for lang, additions in [('zh_cn', zh), ('en_us', en)]:
@@ -517,7 +539,6 @@ def make_teams_and_mask():
     zh = {
         'item.accesscontrol.silicone_mask': '硅胶人皮面具',
         'message.accesscontrol.whitelist_saved': '生物识别白名单已保存：%s 名玩家，%s 个队伍',
-        'message.accesscontrol.bio_denied': '身份识别失败 · 你和你的队伍不在此门禁白名单中',
         'screen.accesscontrol.players_tab': '玩家白名单',
         'screen.accesscontrol.teams_tab': '队伍白名单',
         'screen.accesscontrol.teams_count': '已授权队伍：%s / 64',
@@ -526,7 +547,7 @@ def make_teams_and_mask():
         'screen.accesscontrol.teams_full': '最多允许 64 个队伍',
     }
     en = dict(zip(zh, ['Silicone Skin Mask', 'Biometric whitelist saved: %s player(s), %s team(s)',
-        'Access denied · Neither you nor your team is whitelisted', 'Players', 'Teams', 'Allowed teams: %s / 64',
+        'Players', 'Teams', 'Allowed teams: %s / 64',
         'Vanilla team internal name', 'Create a vanilla team first; use its internal name', 'Maximum 64 allowed teams']))
     for lang, additions in [('zh_cn',zh),('en_us',en)]:
         path=ASSETS/f'lang/{lang}.json'; data=json.loads(path.read_text()); data.update(additions); write_json(path,data)

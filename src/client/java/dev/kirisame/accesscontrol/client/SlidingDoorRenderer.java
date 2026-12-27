@@ -64,6 +64,16 @@ public final class SlidingDoorRenderer implements BlockEntityRenderer<SlidingDoo
                     ? facing.rotateYCounterclockwise() : facing.rotateYClockwise();
             append(entity, door, panel, slide, direction, faces);
         }
+        if (state.translucent) {
+            // The entity layer does not cull, so the far side of the glass would show
+            // through as a doubled outline. Keep only faces turned toward the camera.
+            Vec3d eye = cameraPos.subtract(Vec3d.of(entity.getPos()));
+            faces.removeIf(face -> {
+                var v = face.vertices().getFirst();
+                Direction n = face.normal();
+                return (eye.x - v.x()) * n.getOffsetX() + (eye.y - v.y()) * n.getOffsetY() + (eye.z - v.z()) * n.getOffsetZ() <= 0;
+            });
+        }
         // Capture geometry during extraction; rendering never reads the live world.
         state.faces = List.copyOf(faces);
     }

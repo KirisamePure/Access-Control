@@ -68,7 +68,7 @@ public class ReaderBlock extends HorizontalFacingBlock implements BlockEntityPro
     }
     @Override protected ActionResult onUse(BlockState state, World world, BlockPos pos,
             PlayerEntity player, BlockHitResult hit) {
-        // Let vanilla try a card in the off hand before showing the empty-hand hint.
+        // Let vanilla try a card in the off hand before rejecting the empty main hand.
         if (player.getOffHandStack().getItem() instanceof AccessCardItem) return ActionResult.PASS;
         return swipe(ItemStack.EMPTY, state, world, pos, player);
     }
@@ -77,8 +77,8 @@ public class ReaderBlock extends HorizontalFacingBlock implements BlockEntityPro
         if (player.isSpectator()) return ActionResult.PASS;
         if (!(stack.getItem() instanceof AccessCardItem card)) {
             if (player.getOffHandStack().getItem() instanceof AccessCardItem) return ActionResult.PASS;
-            player.sendMessage(Text.translatable("message.accesscontrol.use_card").formatted(Formatting.GRAY), true);
-            return ActionResult.SUCCESS;
+            return feedback(false, state, world, pos, player,
+                    Text.translatable("message.accesscontrol.denied", state.get(REQUIRED_LEVEL)));
         }
         boolean allowed = AccessRules.grants(card.level(), state.get(REQUIRED_LEVEL));
         return feedback(allowed, state, world, pos, player,
