@@ -290,10 +290,10 @@ def make_expansion():
         if glass:
             # One continuous sheet over both halves: nothing opaque crosses the
             # block seam, and the sides stay clear so paired leaves read as one pane.
-            for x in range(32):
-                for y in range(64):
-                    if (x + y) % 96 in (34, 35, 36, 37, 38, 42, 43):
-                        im.putpixel((x, y), (190, 240, 250, 66))
+            for y in (5, 59): d.line((4, y, 27, y), fill='#c3ffff', width=1)
+            for y in (12, 40):
+                d.line((5, y + 4, 14, y), fill=(201, 255, 255, 100), width=1)
+                d.line((17, y + 5, 26, y + 1), fill=(201, 255, 255, 75), width=1)
             for x in (0, 31): d.line((x, 0, x, 63), fill=(150, 226, 238, 120))
             for y0, y1, light in [(0, 2, 3), (61, 63, 60)]:
                 d.rectangle((0, y0, 31, y1), fill='#5b7f8e')
