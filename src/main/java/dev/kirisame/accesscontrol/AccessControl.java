@@ -55,6 +55,7 @@ public final class AccessControl implements ModInitializer {
     public static final DoorPanelBlock TECH_PANEL = registerBlock("tech_panel", new DoorPanelBlock(settings("tech_panel")));
     public static final DoorPanelBlock TECH_WINDOW_PANEL = registerBlock("tech_window_panel", new DoorPanelBlock(settings("tech_window_panel")));
     public static final DoorPanelBlock GLASS_PANEL = registerBlock("glass_tech_panel", new DoorPanelBlock(settings("glass_tech_panel")));
+    public static final DoorPanelBlock GLASS_PANEL_RIGHT = registerBlock("glass_tech_panel_right", new DoorPanelBlock(settings("glass_tech_panel_right")));
     public static final DoorPanelBlock INDUSTRIAL_PANEL = registerBlock("industrial_panel", new DoorPanelBlock(settings("industrial_panel")));
     public static final DoorPanelBlock GATE_LEFT_POST = registerBlock("gate_left_post", new DoorPanelBlock(settings("gate_left_post")));
     public static final DoorPanelBlock GATE_RIGHT_POST = registerBlock("gate_right_post", new DoorPanelBlock(settings("gate_right_post")));

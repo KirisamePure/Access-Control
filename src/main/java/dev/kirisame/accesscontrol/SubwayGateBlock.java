@@ -164,6 +164,9 @@ public final class SubwayGateBlock extends SlidingDoorBlock {
         return super.onBreak(world, pos, state, player);
     }
     @Override protected VoxelShape getOutlineShape(BlockState state, BlockView world, BlockPos pos, ShapeContext context) {
+        return shape(state, world, pos, 4);
+    }
+    private static VoxelShape shape(BlockState state, BlockView world, BlockPos pos, int railingTop) {
         boolean upper = state.get(HALF) == DoubleBlockHalf.UPPER;
         VoxelShape shape = switch (state.get(PART)) {
             case LEFT -> Block.createCuboidShape(8, 0, 1, 16, upper ? 6 : 16, 15);
@@ -174,14 +177,16 @@ public final class SubwayGateBlock extends SlidingDoorBlock {
             // Thin railing between cabinets. Solid across the bars, so the bypass
             // stays closed even while either lane is open.
             VoxelShape connector = state.get(PART) == Part.LEFT
-                    ? Block.createCuboidShape(0, 0, 7, 8, upper ? 6 : 16, 9)
-                    : Block.createCuboidShape(8, 0, 7, 16, upper ? 6 : 16, 9);
+                    ? Block.createCuboidShape(0, 0, 7, 8, upper ? railingTop : 16, 9)
+                    : Block.createCuboidShape(8, 0, 7, 16, upper ? railingTop : 16, 9);
             shape = VoxelShapes.union(shape, connector);
         }
         return rotate(shape, state.get(FACING));
     }
     @Override protected VoxelShape getCollisionShape(BlockState state, BlockView world, BlockPos pos, ShapeContext context) {
-        if (state.get(PART) != Part.CENTER) return getOutlineShape(state, world, pos, context);
+        // The railing looks lower than the cabinets, but a jump just clears 20 pixels:
+        // keep its collision at cabinet height so the bypass stays closed.
+        if (state.get(PART) != Part.CENTER) return shape(state, world, pos, 6);
         if (state.get(OPEN)) return VoxelShapes.empty();
         return rotate(Block.createCuboidShape(0, 0, 5, 16, state.get(HALF) == DoubleBlockHalf.LOWER ? 24 : 8, 11), state.get(FACING));
     }

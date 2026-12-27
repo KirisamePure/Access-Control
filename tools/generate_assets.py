@@ -298,6 +298,7 @@ def make_expansion():
             for y0, y1, light in [(0, 2, 3), (61, 63, 60)]:
                 d.rectangle((0, y0, 31, y1), fill='#5b7f8e')
                 d.line((0, light, 31, light), fill='#6bf4ef')
+            d.rectangle((24, 29, 27, 35), fill='#174c60', outline='#80fff3')
         else:
             d.rectangle((0, 0, 31, 63), outline='#344653', width=2)
             for x in (3, 26): d.rectangle((x, 3, x + 2, 60), fill='#f3a542')
@@ -319,9 +320,18 @@ def make_expansion():
                 for side in ['east', 'west']: elem['faces'][side]['uv'] = [0, 0, .5, 16]
                 edge = [0, 15.5, 16, 16] if half == 'lower' else [0, 0, 16, .5]
                 elem['faces']['down' if half == 'lower' else 'up']['uv'] = edge
+                # Mirror one side so the handle sits at the same spot front and back.
+                elem['faces']['north']['uv'] = [16, 0, 0, 16]
             geometry[half] = [elem]
         variants = panel_models(panel, {'bottom': f'accesscontrol:block/{name}_bottom',
             'top': f'accesscontrol:block/{name}_top', 'panel': f'accesscontrol:block/{name}_bottom'}, geometry)
+        if glass:
+            # Right-hinged leaf: handle on the opposite, leading edge.
+            for elems in geometry.values():
+                elems[0]['faces']['north']['uv'] = [0, 0, 16, 16]
+                elems[0]['faces']['south']['uv'] = [16, 0, 0, 16]
+            panel_models(panel + '_right', {'bottom': f'accesscontrol:block/{name}_bottom',
+                'top': f'accesscontrol:block/{name}_top', 'panel': f'accesscontrol:block/{name}_bottom'}, geometry)
         write_json(ASSETS / 'blockstates' / (name + '.json'), {'variants': variants})
         icon = Image.new('RGBA', (32, 32)); icon.alpha_composite(im.resize((14, 28), Image.Resampling.NEAREST), (9, 2))
         texture('item/' + name, icon)
@@ -387,8 +397,8 @@ def make_expansion():
             'lower': [bar([link_x0, 1.5, 7], [link_x1, 3.5, 9], 'east', 'west')]
                 + [bar([x, 0, 7.5], [x + 1, 1.5, 8.5], 'up') for x in bars]
                 + [bar([x, 3.5, 7.5], [x + 1, 16, 8.5], 'up', 'down') for x in bars],
-            'upper': [bar([link_x0, 4, 7], [link_x1, 6, 9], 'east', 'west')]
-                + [bar([x, 0, 7.5], [x + 1, 4, 8.5], 'up', 'down') for x in bars]})
+            'upper': [bar([link_x0, 2, 7], [link_x1, 4, 9], 'east', 'west')]
+                + [bar([x, 0, 7.5], [x + 1, 2, 8.5], 'up', 'down') for x in bars]})
         wing = Image.new('RGBA', (32, 32)); d = ImageDraw.Draw(wing)
         d.polygon([(0, 0), (31, 12), (26, 20), (0, 31)], fill='#f5cb50', outline='#bc8f29', width=1)
         d.line((3, 3, 27, 13), fill='#ffe9a4')

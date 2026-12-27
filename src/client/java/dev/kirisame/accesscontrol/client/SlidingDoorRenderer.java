@@ -57,7 +57,8 @@ public final class SlidingDoorRenderer implements BlockEntityRenderer<SlidingDoo
                 }
             }
         } else {
-            DoorPanelBlock panel = door.isOf(AccessControl.GLASS_DOOR) ? AccessControl.GLASS_PANEL
+            DoorPanelBlock panel = door.isOf(AccessControl.GLASS_DOOR)
+                    ? door.get(DoorBlock.HINGE) == DoorHinge.LEFT ? AccessControl.GLASS_PANEL : AccessControl.GLASS_PANEL_RIGHT
                     : door.isOf(AccessControl.INDUSTRIAL_DOOR) ? AccessControl.INDUSTRIAL_PANEL
                     : door.isOf(AccessControl.TECH_WINDOW_DOOR) ? AccessControl.TECH_WINDOW_PANEL : AccessControl.TECH_PANEL;
             Direction direction = door.get(DoorBlock.HINGE) == DoorHinge.LEFT

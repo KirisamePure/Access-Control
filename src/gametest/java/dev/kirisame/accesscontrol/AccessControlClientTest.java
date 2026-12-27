@@ -187,7 +187,7 @@ public final class AccessControlClientTest implements FabricClientGameTest {
                 for (int i = 0; i < 2; i++) {
                     BlockPos pos = new BlockPos(-3 + i, 91, -7);
                     BlockState state = AccessControl.GLASS_DOOR.getDefaultState().with(DoorBlock.FACING, Direction.SOUTH)
-                            .with(DoorBlock.HINGE, i == 0 ? net.minecraft.block.enums.DoorHinge.LEFT : net.minecraft.block.enums.DoorHinge.RIGHT);
+                            .with(DoorBlock.HINGE, i == 0 ? net.minecraft.block.enums.DoorHinge.RIGHT : net.minecraft.block.enums.DoorHinge.LEFT);
                     world.setBlockState(pos, state.with(DoorBlock.HALF, DoubleBlockHalf.LOWER));
                     world.setBlockState(pos.up(), state.with(DoorBlock.HALF, DoubleBlockHalf.UPPER));
                 }

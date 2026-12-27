@@ -14,7 +14,7 @@ public final class AccessControlClient implements ClientModInitializer {
         BlockRenderLayerMap.putBlocks(BlockRenderLayer.CUTOUT,
                 AccessControl.IRON_WINDOW_DOOR, AccessControl.TECH_WINDOW_PANEL,
                 AccessControl.GATE_LEFT_WING, AccessControl.GATE_RIGHT_WING);
-        BlockRenderLayerMap.putBlock(AccessControl.GLASS_PANEL, BlockRenderLayer.TRANSLUCENT);
+        BlockRenderLayerMap.putBlocks(BlockRenderLayer.TRANSLUCENT, AccessControl.GLASS_PANEL, AccessControl.GLASS_PANEL_RIGHT);
         BlockEntityRendererFactories.register(AccessControl.SLIDING_ENTITY, SlidingDoorRenderer::new);
         ClientPlayNetworking.registerGlobalReceiver(ReaderNetworking.OpenConfig.ID, (payload, context) ->
                 context.client().setScreen(new ReaderConfigScreen(payload)));
