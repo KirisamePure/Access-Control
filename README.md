@@ -4,11 +4,13 @@
 
 ## 安装
 
-将 `access-control-0.5.0.jar`（不是 `-sources.jar`）与 **Fabric API 0.138.4+1.21.10** 放入 `mods` 目录，使用 Fabric Loader 0.17.3 或更新兼容版本启动。客户端和服务器均需更新；升级时移除旧版本 JAR。
+将 `access-control-0.6.0.jar`（不是 `-sources.jar`）与 **Fabric API 0.138.4+1.21.10** 放入 `mods` 目录，使用 Fabric Loader 0.17.3 或更新兼容版本启动。客户端和服务器均需更新；升级时移除旧版本 JAR。
 
 ## 玩法
 
 - **L1–L4 门禁卡**：绿色、蓝色、紫色、金色，配有不同数字与条纹，便于区分。高级卡可以通过低级门禁。
+- **万能门禁卡**：黑底金星，可打开读卡器、生物识别门禁和闸机，无视等级、白名单和空手要求。不授予配置权限，仅能由管理员发放。
+- **语音与冷却**：每次验证通过播报 “Welcome”，失败播报 “Permission denied”。同一玩家对同一台设备每 2 秒（40 刻）只处理一次，期间的操作静默忽略；冷却按玩家分别计算，不会影响其他人通行，万能卡同样受限。红石直接供电不播报也不受冷却限制。
 - **门禁读卡器**：放置在完整方块的侧面。手持门禁卡右键刷卡；默认要求 L1。
 - **验证成功**：绿灯、提示音、物品栏上方的行动栏提示，并输出强度 15、持续 20 游戏刻（正常速度下 1 秒）的红石信号。再次成功刷卡刷新持续时间。
 - **验证失败**：低级卡、空手或手持其他物品时，红灯、拒绝提示音和“权限不足”行动栏提示，不产生新的红石信号。之前已授权的脉冲仍按原计划结束。
@@ -46,6 +48,7 @@
 /give @s accesscontrol:access_card_2
 /give @s accesscontrol:access_card_3
 /give @s accesscontrol:access_card_4
+/give @s accesscontrol:access_card_master
 /give @s accesscontrol:sealed_iron_door
 /give @s accesscontrol:windowed_iron_door
 /give @s accesscontrol:sliding_tech_door
@@ -78,7 +81,7 @@ Windows 使用 `gradlew.bat`。构建产物位于 `build/libs/`。JUnit 检查�
 python tools/generate_assets.py
 ```
 
-素材均为本项目程序绘制 / 合成，没有额外美术或音效下载依赖。支持简体中文与英文。
+素材均为本项目程序绘制 / 合成，语音由 ffmpeg 内置的 flite（CMU slt 女声）合成并加工，没有额外美术或音效下载依赖。支持简体中文与英文。
 
 ### 手动验收
 

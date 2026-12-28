@@ -133,16 +133,19 @@ public final class SubwayGateBlock extends SlidingDoorBlock {
         if (player.isSpectator()) return ActionResult.PASS;
         if (!(stack.getItem() instanceof AccessCardItem card)) return ActionResult.PASS;
         BlockPos center = center(state, pos);
-        boolean granted = AccessRules.grants(card.level(), state.get(ReaderBlock.REQUIRED_LEVEL));
-        if (granted && intact(state, world, pos) && world.getBlockEntity(center) instanceof SlidingDoorBlockEntity entity) {
+        // The whole lane shares its center's cooldown: switching cabinets does not evade it.
+        if (!(world.getBlockEntity(center) instanceof SlidingDoorBlockEntity entity)) return ActionResult.FAIL;
+        if (!entity.cooldown.tryUse(player.getUuid(), world.getTime())) return ActionResult.SUCCESS;
+        boolean granted = card.grants(state.get(ReaderBlock.REQUIRED_LEVEL));
+        if (granted && intact(state, world, pos)) {
             entity.gatePowerUntil = world.getTime() + AccessRules.PULSE_TICKS;
             entity.markDirty();
             neighborUpdate(world.getBlockState(center), world, center, this, null, false);
             world.scheduleBlockTick(center, this, AccessRules.PULSE_TICKS);
         }
-        world.playSound(null, pos, granted ? AccessControl.GRANTED : AccessControl.DENIED, SoundCategory.BLOCKS, .65f, 1);
-        player.sendMessage(Text.translatable(granted ? "message.accesscontrol.granted" : "message.accesscontrol.denied",
-                state.get(ReaderBlock.REQUIRED_LEVEL)).formatted(granted ? Formatting.GREEN : Formatting.RED), true);
+        AccessControl.playVerdict(world, pos, granted);
+        player.sendMessage((card.isMaster() ? Text.translatable("message.accesscontrol.master_granted") : Text.translatable(granted ? "message.accesscontrol.granted" : "message.accesscontrol.denied",
+                state.get(ReaderBlock.REQUIRED_LEVEL))).formatted(granted ? Formatting.GREEN : Formatting.RED), true);
         return ActionResult.SUCCESS;
     }
     @Override protected void scheduledTick(BlockState state, ServerWorld world, BlockPos pos, Random random) {

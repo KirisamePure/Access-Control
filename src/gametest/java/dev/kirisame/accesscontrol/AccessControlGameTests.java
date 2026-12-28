@@ -23,6 +23,7 @@ public final class AccessControlGameTests {
     }
     private void swipe(TestContext context, BlockPos pos, int level) {
         PlayerEntity player = context.createMockPlayer(GameMode.SURVIVAL);
+        player.setUuid(java.util.UUID.randomUUID()); // Each swipe is a different person, so no cooldown applies.
         AccessControl.READER.onUseWithItem(new ItemStack(AccessControl.CARDS.get(level - 1)),
                 context.getWorld().getBlockState(pos), context.getWorld(), pos, player, Hand.MAIN_HAND,
                 new BlockHitResult(pos.toCenterPos(), Direction.NORTH, pos, false));
@@ -53,6 +54,39 @@ public final class AccessControlGameTests {
         BlockState state = context.getWorld().getBlockState(pos);
         check(context, state.get(ReaderBlock.STATUS) == 2, "Empty hand got no denial feedback");
         check(context, !state.get(ReaderBlock.POWERED), "Empty hand powered the reader");
+        context.complete();
+    }
+
+    @GameTest(maxTicks = 60) public void spammingOneReaderIsThrottled(TestContext context) {
+        BlockPos pos = reader(context, 1);
+        var world = context.getWorld();
+        var player = context.createMockPlayer(GameMode.SURVIVAL);
+        player.setUuid(java.util.UUID.randomUUID());
+        Runnable use = () -> AccessControl.READER.onUseWithItem(new ItemStack(AccessControl.CARDS.getFirst()), world.getBlockState(pos),
+                world, pos, player, Hand.MAIN_HAND, new BlockHitResult(pos.toCenterPos(), Direction.NORTH, pos, false));
+        use.run();
+        for (int tick = 1; tick <= 38; tick++) context.runAtTick(tick, use);
+        context.runAtTick(25, () -> check(context, !world.getBlockState(pos).get(ReaderBlock.POWERED), "Spamming held the door open"));
+        context.runAtTick(39, () -> check(context, !world.getBlockState(pos).get(ReaderBlock.POWERED), "Cooldown ended early"));
+        context.runAtTick(43, () -> {
+            use.run();
+            check(context, world.getBlockState(pos).get(ReaderBlock.POWERED), "Cooldown never ended");
+            context.complete();
+        });
+    }
+    @GameTest public void masterCardOpensReaderAndGate(TestContext context) {
+        BlockPos pos = reader(context, 4);
+        var world = context.getWorld();
+        var player = context.createMockPlayer(GameMode.SURVIVAL);
+        AccessControl.READER.onUseWithItem(new ItemStack(AccessControl.MASTER_CARD), world.getBlockState(pos), world, pos, player,
+                Hand.MAIN_HAND, new BlockHitResult(pos.toCenterPos(), Direction.NORTH, pos, false));
+        check(context, world.getBlockState(pos).get(ReaderBlock.POWERED), "Master card rejected by reader");
+        world.setBlockState(pos, Blocks.AIR.getDefaultState());
+        BlockPos center = gate(context);
+        AccessControl.SUBWAY_GATE.configure(world, center, 4);
+        AccessControl.SUBWAY_GATE.onUseWithItem(new ItemStack(AccessControl.MASTER_CARD), world.getBlockState(center), world, center, player,
+                Hand.MAIN_HAND, new BlockHitResult(center.toCenterPos(), Direction.NORTH, center, false));
+        checkGate(context, center, true);
         context.complete();
     }
 
@@ -163,6 +197,11 @@ public final class AccessControlGameTests {
         var hit = new BlockHitResult(post.toCenterPos(), Direction.NORTH, post, false);
         AccessControl.SUBWAY_GATE.onUseWithItem(new ItemStack(AccessControl.CARDS.getFirst()), world.getBlockState(post), world, post, player, Hand.MAIN_HAND, hit);
         checkGate(context, center, false);
+        // Same player, other cabinet: still cooling down.
+        BlockPos other = center.east();
+        AccessControl.SUBWAY_GATE.onUseWithItem(new ItemStack(AccessControl.CARDS.getLast()), world.getBlockState(other), world, other, player, Hand.MAIN_HAND, hit);
+        checkGate(context, center, false);
+        player.setUuid(java.util.UUID.randomUUID());
         AccessControl.SUBWAY_GATE.onUseWithItem(new ItemStack(AccessControl.CARDS.getLast()), world.getBlockState(post), world, post, player, Hand.MAIN_HAND, hit);
         checkGate(context, center, true);
         for (int x = -1; x <= 1; x++) for (int y = 0; y < 2; y++)

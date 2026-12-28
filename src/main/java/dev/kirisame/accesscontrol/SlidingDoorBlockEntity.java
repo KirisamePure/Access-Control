@@ -12,6 +12,7 @@ public final class SlidingDoorBlockEntity extends BlockEntity {
     private float progress;
     private float previousProgress;
     long gatePowerUntil;
+    final SwipeCooldown cooldown = new SwipeCooldown();
 
     public SlidingDoorBlockEntity(BlockPos pos, BlockState state) {
         super(AccessControl.SLIDING_ENTITY, pos, state);

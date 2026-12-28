@@ -7,7 +7,6 @@ import net.minecraft.block.entity.BlockEntity;
 import net.minecraft.item.ItemPlacementContext;
 import net.minecraft.item.ItemStack;
 import net.minecraft.server.world.ServerWorld;
-import net.minecraft.sound.SoundCategory;
 import net.minecraft.state.StateManager;
 import net.minecraft.state.property.BooleanProperty;
 import net.minecraft.state.property.IntProperty;
@@ -80,13 +79,16 @@ public class ReaderBlock extends HorizontalFacingBlock implements BlockEntityPro
             return feedback(false, state, world, pos, player,
                     Text.translatable("message.accesscontrol.denied", state.get(REQUIRED_LEVEL)));
         }
-        boolean allowed = AccessRules.grants(card.level(), state.get(REQUIRED_LEVEL));
+        boolean allowed = card.grants(state.get(REQUIRED_LEVEL));
         return feedback(allowed, state, world, pos, player,
-                Text.translatable(allowed ? "message.accesscontrol.granted" : "message.accesscontrol.denied", state.get(REQUIRED_LEVEL)));
+                card.isMaster() ? Text.translatable("message.accesscontrol.master_granted")
+                        : Text.translatable(allowed ? "message.accesscontrol.granted" : "message.accesscontrol.denied", state.get(REQUIRED_LEVEL)));
     }
     protected ActionResult feedback(boolean allowed, BlockState state, World world, BlockPos pos, PlayerEntity player, Text message) {
         if (!(world.getBlockEntity(pos) instanceof ReaderBlockEntity reader)) return ActionResult.FAIL;
         long now = world.getTime();
+        // Stay silent while cooling down, so the previous result remains readable.
+        if (!reader.cooldown.tryUse(player.getUuid(), now)) return ActionResult.SUCCESS;
         reader.feedbackUntil = now + AccessRules.PULSE_TICKS;
         if (allowed) reader.powerUntil = now + AccessRules.PULSE_TICKS;
         reader.markDirty();
@@ -96,8 +98,7 @@ public class ReaderBlock extends HorizontalFacingBlock implements BlockEntityPro
         world.setBlockState(pos, next, Block.NOTIFY_ALL);
         world.updateNeighbors(pos.offset(state.get(FACING).getOpposite()), this);
         world.scheduleBlockTick(pos, this, AccessRules.PULSE_TICKS);
-        world.playSound(null, pos, allowed ? AccessControl.GRANTED : AccessControl.DENIED,
-                SoundCategory.BLOCKS, 0.65f, 1);
+        AccessControl.playVerdict(world, pos, allowed);
         player.sendMessage(message.copy().formatted(allowed ? Formatting.GREEN : Formatting.RED), true);
         return ActionResult.SUCCESS;
     }

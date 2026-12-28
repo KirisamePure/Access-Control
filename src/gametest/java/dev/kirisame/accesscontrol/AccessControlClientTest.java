@@ -26,6 +26,7 @@ public final class AccessControlClientTest implements FabricClientGameTest {
             server.runCommand("give @a accesscontrol:access_card_2");
             server.runCommand("give @a accesscontrol:access_card_3");
             server.runCommand("give @a accesscontrol:access_card_4");
+            server.runCommand("give @a accesscontrol:access_card_master");
             BlockPos reader = new BlockPos(9, 92, 1);
             server.runOnServer(s -> {
                 var world = s.getOverworld();
@@ -75,6 +76,7 @@ public final class AccessControlClientTest implements FabricClientGameTest {
             });
             context.setScreen(() -> null);
             context.waitTicks(5);
+            context.waitTicks(AccessRules.COOLDOWN_TICKS);
             context.getInput().pressKey(options -> options.useKey);
             context.waitFor(client -> client.world.getBlockState(reader).get(ReaderBlock.STATUS) == 2);
             server.runOnServer(s -> {
@@ -84,6 +86,7 @@ public final class AccessControlClientTest implements FabricClientGameTest {
             context.takeScreenshot("accesscontrol_denied");
             context.runOnClient(client -> client.player.getInventory().setSelectedSlot(3));
             context.waitTicks(5);
+            context.waitTicks(AccessRules.COOLDOWN_TICKS);
             context.getInput().pressKey(options -> options.useKey);
             context.waitFor(client -> client.world.getBlockState(reader).get(ReaderBlock.POWERED));
             context.takeScreenshot("accesscontrol_granted");
@@ -145,6 +148,7 @@ public final class AccessControlClientTest implements FabricClientGameTest {
             context.clickScreenButton("screen.accesscontrol.save");
             context.waitFor(client -> client.world.getBlockState(gate).get(ReaderBlock.REQUIRED_LEVEL) == 3);
             context.waitTicks(5);
+            context.waitTicks(AccessRules.COOLDOWN_TICKS);
             context.getInput().pressKey(options -> options.useKey);
             context.waitFor(client -> client.world.getBlockState(gate).get(DoorBlock.OPEN));
             context.waitTicks(12);
@@ -213,6 +217,7 @@ public final class AccessControlClientTest implements FabricClientGameTest {
             server.runCommand("tp @a 10.5 91 4.5 180 0");
             context.runOnClient(client -> client.player.getInventory().setSelectedSlot(8));
             context.waitTicks(5);
+            context.waitTicks(AccessRules.COOLDOWN_TICKS);
             context.getInput().pressKey(options -> options.useKey);
             context.waitFor(client -> client.world.getBlockState(biometric).get(ReaderBlock.STATUS) == 2);
             context.runOnClient(client -> {
@@ -241,6 +246,7 @@ public final class AccessControlClientTest implements FabricClientGameTest {
                         || !entity.allows(s.getPlayerManager().getPlayerList().getFirst().getUuid()))
                     throw new AssertionError("Whitelist screen failed to save both online player and offline UUID");
             });
+            context.waitTicks(AccessRules.COOLDOWN_TICKS);
             context.getInput().pressKey(options -> options.useKey);
             context.waitFor(client -> client.world.getBlockState(biometric).get(ReaderBlock.POWERED));
             context.takeScreenshot("biometric_granted");
@@ -298,12 +304,14 @@ public final class AccessControlClientTest implements FabricClientGameTest {
             server.runCommand("team join bio_staff @a");
             server.runCommand("gamemode survival @a");
             context.waitTicks(5);
+            context.waitTicks(AccessRules.COOLDOWN_TICKS);
             context.getInput().pressKey(options -> options.useKey);
             context.waitFor(client -> client.world.getBlockState(biometric).get(ReaderBlock.POWERED));
             context.takeScreenshot("biometric_team_granted");
             context.waitTicks(25);
             server.runCommand("team leave @a");
             context.waitTicks(3);
+            context.waitTicks(AccessRules.COOLDOWN_TICKS);
             context.getInput().pressKey(options -> options.useKey);
             context.waitFor(client -> client.world.getBlockState(biometric).get(ReaderBlock.STATUS) == 2);
             context.runOnClient(client -> {
@@ -333,6 +341,7 @@ public final class AccessControlClientTest implements FabricClientGameTest {
             context.setScreen(() -> null);
             server.runCommand("tp @a 10.5 91 4.5 180 0");
             context.waitTicks(5);
+            context.waitTicks(AccessRules.COOLDOWN_TICKS);
             context.getInput().pressKey(options -> options.useKey);
             context.waitFor(client -> client.world.getBlockState(biometric).get(ReaderBlock.POWERED));
             server.runOnServer(s -> {
@@ -347,6 +356,7 @@ public final class AccessControlClientTest implements FabricClientGameTest {
             server.runOnServer(s -> s.getPlayerManager().getPlayerList().getFirst()
                     .equipStack(net.minecraft.entity.EquipmentSlot.HEAD, net.minecraft.item.ItemStack.EMPTY));
             context.waitTicks(25);
+            context.waitTicks(AccessRules.COOLDOWN_TICKS);
             context.getInput().pressKey(options -> options.useKey);
             context.waitFor(client -> client.world.getBlockState(biometric).get(ReaderBlock.STATUS) == 2);
             context.runOnClient(client -> {
@@ -389,6 +399,7 @@ public final class AccessControlClientTest implements FabricClientGameTest {
                 entity.setPlayers(java.util.Map.of(s.getPlayerManager().getPlayerList().getFirst().getUuid(), "tester"));
             });
             context.waitTicks(5);
+            context.waitTicks(AccessRules.COOLDOWN_TICKS);
             context.getInput().pressKey(options -> options.useKey);
             context.waitFor(client -> client.world.getBlockState(biometric).get(ReaderBlock.STATUS) == 2);
             context.runOnClient(client -> client.inGameHud.getChatHud().clear(false));

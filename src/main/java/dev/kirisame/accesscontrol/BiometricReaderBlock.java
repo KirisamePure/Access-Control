@@ -39,20 +39,22 @@ public final class BiometricReaderBlock extends ReaderBlock {
         if (world.isClient()) return ActionResult.SUCCESS;
         int clearance = state.get(CLEARANCE);
         // With a clearance set the player must hold a card, so only plain scanners need empty hands.
-        if (clearance == 0 && (!player.getMainHandStack().isEmpty() || !player.getOffHandStack().isEmpty())) {
+        boolean master = holdsMaster(player);
+        if (!master && clearance == 0 && (!player.getMainHandStack().isEmpty() || !player.getOffHandStack().isEmpty())) {
             player.sendMessage(Text.translatable("message.accesscontrol.empty_hands").formatted(Formatting.GRAY), true);
             return ActionResult.SUCCESS;
         }
         if (!(world.getBlockEntity(pos) instanceof BiometricReaderBlockEntity reader)) return ActionResult.FAIL;
         Verdict verdict = judge(reader, clearance, player);
         return feedback(verdict == Verdict.GRANTED, state, world, pos, player, switch (verdict) {
-            case GRANTED -> Text.translatable("message.accesscontrol.bio_granted");
+            case GRANTED -> Text.translatable(master ? "message.accesscontrol.master_granted" : "message.accesscontrol.bio_granted");
             case UNKNOWN_IDENTITY -> Text.translatable("message.accesscontrol.bio_denied");
             case NEEDS_CLEARANCE -> Text.translatable("message.accesscontrol.bio_clearance", clearance);
         });
     }
     enum Verdict { GRANTED, UNKNOWN_IDENTITY, NEEDS_CLEARANCE }
     static Verdict judge(BiometricReaderBlockEntity reader, int clearance, PlayerEntity player) {
+        if (holdsMaster(player)) return Verdict.GRANTED;
         // Compare the registry item only. Names, lore and all other stack data are irrelevant.
         // A mask fakes the identity; it never replaces the access card.
         boolean identity = reader.allows(player) || reader.maskBypass()
@@ -63,6 +65,9 @@ public final class BiometricReaderBlock extends ReaderBlock {
         return Verdict.NEEDS_CLEARANCE;
     }
     private static boolean holdsCard(ItemStack stack, int clearance) {
-        return stack.getItem() instanceof AccessCardItem card && AccessRules.grants(card.level(), clearance);
+        return stack.getItem() instanceof AccessCardItem card && card.grants(clearance);
+    }
+    private static boolean holdsMaster(PlayerEntity player) {
+        return player.getMainHandStack().isOf(AccessControl.MASTER_CARD) || player.getOffHandStack().isOf(AccessControl.MASTER_CARD);
     }
 }

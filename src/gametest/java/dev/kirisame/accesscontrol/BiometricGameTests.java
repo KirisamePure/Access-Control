@@ -33,6 +33,8 @@ public final class BiometricGameTests {
         return (BiometricReaderBlockEntity) context.getWorld().getBlockEntity(pos);
     }
     private void scan(TestContext context, BlockPos pos, PlayerEntity player) {
+        // These tests check individual verdicts; throttling has its own tests.
+        reader(context, pos).cooldown.reset();
         AccessControl.BIOMETRIC_READER.onUse(context.getWorld().getBlockState(pos), context.getWorld(), pos, player,
                 new BlockHitResult(pos.toCenterPos(), Direction.NORTH, pos, false));
     }
@@ -251,6 +253,23 @@ public final class BiometricGameTests {
         scan(context, pos, player);
         check(context, world.getBlockState(pos).get(ReaderBlock.POWERED), "Whitelisted L3 holder got no power");
         check(context, world.getBlockState(pos).get(BiometricReaderBlock.CLEARANCE) == 3, "Scanning reset the clearance");
+        context.complete();
+    }
+    @GameTest public void masterCardIgnoresEveryBiometricRule(TestContext context) {
+        BlockPos pos = biometric(context);
+        var player = context.createMockPlayer(GameMode.SURVIVAL);
+        player.setUuid(UUID.randomUUID());
+        reader(context, pos).setMaskBypass(false);
+        for (Hand hand : Hand.values()) {
+            player.setStackInHand(hand, new ItemStack(AccessControl.MASTER_CARD));
+            for (int clearance = 0; clearance <= 4; clearance++)
+                verdict(context, pos, player, clearance, BiometricReaderBlock.Verdict.GRANTED, "Master card rejected at " + clearance);
+            player.setStackInHand(hand, ItemStack.EMPTY);
+        }
+        verdict(context, pos, player, 0, BiometricReaderBlock.Verdict.UNKNOWN_IDENTITY, "Access remained without the card");
+        player.setStackInHand(Hand.MAIN_HAND, new ItemStack(AccessControl.MASTER_CARD));
+        scan(context, pos, player); // Clearance 0 normally insists on empty hands.
+        check(context, context.getWorld().getBlockState(pos).get(ReaderBlock.POWERED), "Master card hit the empty-hands rule");
         context.complete();
     }
     @GameTest public void maskOptionAndClearanceAreIndependent(TestContext context) {

@@ -11,6 +11,18 @@
       "accesscontrol:reader_denied"
     ]
   },
+  "voice_welcome": {
+    "subtitle": "subtitles.accesscontrol.voice_welcome",
+    "sounds": [
+      "accesscontrol:voice_welcome"
+    ]
+  },
+  "voice_denied": {
+    "subtitle": "subtitles.accesscontrol.voice_denied",
+    "sounds": [
+      "accesscontrol:voice_denied"
+    ]
+  },
   "pneumatic_open": {
     "subtitle": "subtitles.accesscontrol.pneumatic_open",
     "sounds": [

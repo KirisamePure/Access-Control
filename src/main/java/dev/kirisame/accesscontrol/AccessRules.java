@@ -3,6 +3,8 @@ package dev.kirisame.accesscontrol;
 /** Pure rules shared by gameplay and regression tests. */
 public final class AccessRules {
     public static final int PULSE_TICKS = 20;
+    /** Longer than both the open pulse and the denial voice line. */
+    public static final int COOLDOWN_TICKS = 40;
     private AccessRules() { }
 
     public static boolean validLevel(int level) { return level >= 1 && level <= 4; }

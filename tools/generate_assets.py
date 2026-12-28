@@ -64,6 +64,18 @@ def make_cards():
         model('item/' + name, {'parent': 'minecraft:item/generated', 'textures': {'layer0': f'accesscontrol:item/{name}'}})
         item(name)
 
+    # Master card: black body, gold frame and star, a stripe in every clearance color.
+    im = Image.new('RGBA', (32, 32)); d = ImageDraw.Draw(im)
+    d.rounded_rectangle((2, 5, 29, 26), radius=2, fill='#15131c', outline='#f2c95c', width=1)
+    for i, color in enumerate(COLORS): d.rectangle((4 + i * 6, 7, 9 + i * 6, 9), fill=color)
+    d.rectangle((5, 13, 11, 19), fill='#d8b96c', outline='#8c733d')
+    d.line((8, 13, 8, 19), fill='#806637'); d.line((5, 16, 11, 16), fill='#806637')
+    d.polygon([(21, 11), (23, 15), (27, 16), (24, 18), (25, 22), (21, 20), (17, 22), (18, 18), (15, 16), (19, 15)], fill='#ffd96b')
+    d.line((5, 23, 13, 23), fill='#f2c95c')
+    texture('item/access_card_master', im)
+    model('item/access_card_master', {'parent': 'minecraft:item/generated', 'textures': {'layer0': 'accesscontrol:item/access_card_master'}})
+    item('access_card_master')
+
 
 def make_readers():
     body = Image.new('RGBA', (32, 32), '#283746')
@@ -267,8 +279,14 @@ def make_sounds():
             with wave.open(str(wav), 'wb') as f:
                 f.setnchannels(1); f.setsampwidth(2); f.setframerate(rate); f.writeframes(b''.join(samples))
             subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', str(wav), '-c:a', 'libvorbis', '-q:a', '5', str(target)], check=True)
+    # Synthetic female voice: ffmpeg's flite filter (CMU "slt"), with a metallic comb.
+    effects = ('aresample=44100,rubberband=pitch=1.06,highpass=f=180,lowpass=f=6500,aecho=0.8:0.75:9|17:0.45|0.25,'
+               'acompressor=threshold=0.1:ratio=4:makeup=2,loudnorm=I=-15:TP=-1.5:LRA=7,aresample=44100')
+    for name, line in [('voice_welcome', 'Welcome.'), ('voice_denied', 'Permission denied.')]:
+        subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'lavfi', '-i', f"flite=text='{line}':voice=slt", '-af', effects,
+            '-ac', '1', '-c:a', 'libvorbis', '-q:a', '5', str(ASSETS / 'sounds' / (name + '.ogg'))], check=True)
     write_json(ASSETS / 'sounds.json', {name: {'subtitle': 'subtitles.accesscontrol.' + name,
-        'sounds': ['accesscontrol:' + name]} for name in ['reader_granted', 'reader_denied', 'pneumatic_open', 'pneumatic_close']})
+        'sounds': ['accesscontrol:' + name]} for name in ['reader_granted', 'reader_denied', 'voice_welcome', 'voice_denied', 'pneumatic_open', 'pneumatic_close']})
 
 
 def make_expansion():
@@ -566,6 +584,10 @@ def make_teams_and_mask():
             'W': 'minecraft:white_dye', 'P': 'minecraft:paper'}, 'result': {'id': 'accesscontrol:silicone_mask', 'count': 1}})
     zh = {
         'item.accesscontrol.silicone_mask': '硅胶人皮面具',
+        'item.accesscontrol.access_card_master': '万能门禁卡',
+        'message.accesscontrol.master_granted': '万能卡验证通过 · 欢迎通行',
+        'subtitles.accesscontrol.voice_welcome': '门禁语音：“Welcome”',
+        'subtitles.accesscontrol.voice_denied': '门禁语音：“Permission denied”',
         'message.accesscontrol.whitelist_saved': '生物识别门禁设置已保存：%s 名玩家，%s 个队伍',
         'screen.accesscontrol.players_tab': '玩家白名单',
         'screen.accesscontrol.teams_tab': '队伍白名单',
@@ -581,7 +603,8 @@ def make_teams_and_mask():
         'screen.accesscontrol.mask_bypass': '可被人皮面具绕过',
         'screen.accesscontrol.mask_hint': '面具只能冒充身份，不能代替门禁卡',
     }
-    en = dict(zip(zh, ['Silicone Skin Mask', 'Biometric reader saved: %s player(s), %s team(s)',
+    en = dict(zip(zh, ['Silicone Skin Mask', 'Master Access Card', 'Master card accepted · Welcome',
+        'Voice: "Welcome"', 'Voice: "Permission denied"', 'Biometric reader saved: %s player(s), %s team(s)',
         'Players', 'Teams', 'Allowed teams: %s / 64',
         'Vanilla team internal name', 'Create a vanilla team first; use its internal name', 'Maximum 64 allowed teams',
         'Clearance', 'None', 'Card clearance required besides the whitelist:', 'Whitelisted people pass with empty hands',

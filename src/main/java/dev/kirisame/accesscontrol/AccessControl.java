@@ -28,6 +28,10 @@ import net.minecraft.text.Text;
 import net.minecraft.util.ActionResult;
 import net.minecraft.util.Hand;
 import net.minecraft.util.Identifier;
+import net.minecraft.util.Rarity;
+import net.minecraft.sound.SoundCategory;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.world.World;
 
 public final class AccessControl implements ModInitializer {
     public static final String MOD_ID = "accesscontrol";
@@ -65,6 +69,8 @@ public final class AccessControl implements ModInitializer {
     public static final DoorPanelBlock GATE_RIGHT_WING = registerBlock("gate_right_wing", new DoorPanelBlock(settings("gate_right_wing")));
 
     public static final List<AccessCardItem> CARDS = List.of(card(1), card(2), card(3), card(4));
+    public static final AccessCardItem MASTER_CARD = Registry.register(Registries.ITEM, id("access_card_master"),
+            new AccessCardItem(4, true, itemSettings("access_card_master").rarity(Rarity.EPIC)));
     public static final Item SILICONE_MASK = Registry.register(Registries.ITEM, id("silicone_mask"), new Item(
             itemSettings("silicone_mask").maxCount(1).component(DataComponentTypes.EQUIPPABLE,
                     EquippableComponent.builder(EquipmentSlot.HEAD)
@@ -82,6 +88,8 @@ public final class AccessControl implements ModInitializer {
             FabricBlockEntityTypeBuilder.create(BiometricReaderBlockEntity::new, BIOMETRIC_READER).build());
     public static final SoundEvent GRANTED = sound("reader_granted");
     public static final SoundEvent DENIED = sound("reader_denied");
+    public static final SoundEvent VOICE_WELCOME = sound("voice_welcome");
+    public static final SoundEvent VOICE_DENIED = sound("voice_denied");
     public static final SoundEvent PNEUMATIC_OPEN = sound("pneumatic_open");
     public static final SoundEvent PNEUMATIC_CLOSE = sound("pneumatic_close");
 
@@ -93,10 +101,16 @@ public final class AccessControl implements ModInitializer {
     }
     private static AccessCardItem card(int level) {
         String name = "access_card_" + level;
-        return Registry.register(Registries.ITEM, id(name), new AccessCardItem(level, itemSettings(name)));
+        return Registry.register(Registries.ITEM, id(name), new AccessCardItem(level, false, itemSettings(name)));
     }
     private static SoundEvent sound(String name) {
         return Registry.register(Registries.SOUND_EVENT, id(name), SoundEvent.of(id(name)));
+    }
+
+    /** Beep plus spoken result; the voice clips start with a short pause so the two do not overlap. */
+    static void playVerdict(World world, BlockPos pos, boolean allowed) {
+        world.playSound(null, pos, allowed ? GRANTED : DENIED, SoundCategory.BLOCKS, 0.65f, 1);
+        world.playSound(null, pos, allowed ? VOICE_WELCOME : VOICE_DENIED, SoundCategory.BLOCKS, 0.8f, 1);
     }
 
     @Override
@@ -114,6 +128,7 @@ public final class AccessControl implements ModInitializer {
                 .icon(() -> new ItemStack(CARDS.get(3)))
                 .entries((context, entries) -> {
                     CARDS.forEach(entries::add);
+                    entries.add(MASTER_CARD);
                     entries.add(SILICONE_MASK);
                     blocks.forEach(entries::add);
                 }).build());

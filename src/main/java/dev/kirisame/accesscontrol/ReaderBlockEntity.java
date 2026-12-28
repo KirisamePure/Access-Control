@@ -11,6 +11,7 @@ import net.minecraft.util.math.BlockPos;
 public class ReaderBlockEntity extends BlockEntity {
     long powerUntil;
     long feedbackUntil;
+    final SwipeCooldown cooldown = new SwipeCooldown();
 
     public ReaderBlockEntity(BlockPos pos, BlockState state) {
         this(AccessControl.READER_ENTITY, pos, state);
