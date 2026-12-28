@@ -4,7 +4,7 @@
 
 ## 安装
 
-将 `access-control-0.6.1.jar`（不是 `-sources.jar`）与 **Fabric API 0.138.4+1.21.10** 放入 `mods` 目录，使用 Fabric Loader 0.17.3 或更新兼容版本启动。客户端和服务器均需更新；升级时移除旧版本 JAR。
+将 `access-control-0.6.2.jar`（不是 `-sources.jar`）与 **Fabric API 0.138.4+1.21.10** 放入 `mods` 目录，使用 Fabric Loader 0.17.3 或更新兼容版本启动。客户端和服务器均需更新；升级时移除旧版本 JAR。
 
 ## 玩法
 

@@ -284,11 +284,13 @@ def make_sounds():
     # one faint short echo keeps a light machine character.
     import parselmouth
     from parselmouth.praat import call
-    effects = ('aresample=44100,highpass=f=150,lowpass=f=7500,aecho=0.9:0.9:11:0.16,'
+    # The 16 kHz voice is dull: thin the low mids, lift presence and synthesize air above 8 kHz.
+    effects = ('aresample=44100,highpass=f=200,bass=g=-8:f=450,equalizer=f=1500:t=q:w=0.7:g=5,equalizer=f=3200:t=q:w=0.8:g=6,'
+               'treble=g=6:f=5500,aexciter=amount=3:drive=6:freq=5000:ceil=14000,aecho=0.9:0.9:11:0.10,'
                'acompressor=threshold=0.125:ratio=3:makeup=1.5,loudnorm=I=-15:TP=-1.5:LRA=7,aresample=44100')
     for name, line, melody in [
             ('voice_welcome', 'Welcome.', [(.22, 225), (.36, 250), (.50, 215), (.65, 175), (.80, 150)]),
-            ('voice_denied', 'Permission denied.', [(.22, 205), (.40, 240), (.60, 205), (.85, 200), (1.0, 225), (1.2, 180), (1.42, 148)])]:
+            ('voice_denied', 'Permission denied.', [(.22, 198), (.38, 196), (.46, 208), (.60, 232), (.76, 262), (.88, 222), (1.03, 240), (1.2, 185), (1.42, 146)])]:
         with tempfile.TemporaryDirectory() as temp:
             raw, tuned = str(Path(temp) / 'raw.wav'), str(Path(temp) / 'tuned.wav')
             subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'lavfi', '-i', f"flite=text='{line}':voice=slt", '-ac', '1', raw], check=True)
