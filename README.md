@@ -4,7 +4,7 @@
 
 ## 安装
 
-将 `access-control-0.6.2.jar`（不是 `-sources.jar`）与 **Fabric API 0.138.4+1.21.10** 放入 `mods` 目录，使用 Fabric Loader 0.17.3 或更新兼容版本启动。客户端和服务器均需更新；升级时移除旧版本 JAR。
+将 `access-control-0.7.0.jar`（不是 `-sources.jar`）与 **Fabric API 0.138.4+1.21.10** 放入 `mods` 目录，使用 Fabric Loader 0.17.3 或更新兼容版本启动。客户端和服务器均需更新；升级时移除旧版本 JAR。
 
 ## 玩法
 
@@ -75,13 +75,13 @@ Windows 使用 `gradlew.bat`。构建产物位于 `build/libs/`。JUnit 检查�
 
 首次 GameTest 会在专用测试目录生成并接受 Minecraft EULA；运行前请阅读 https://aka.ms/MinecraftEULA 。
 
-原始 PNG / OGG 和 JSON 资源均已随仓库提交，正常构建不需要额外资源工具。需要重新生成资源时，安装 Pillow、praat-parselmouth 与 ffmpeg，再运行：
+原始 PNG / OGG 和 JSON 资源均已随仓库提交，正常构建不需要额外资源工具。需要重新生成资源时，安装 Pillow 与 ffmpeg，再运行：
 
 ```sh
 python tools/generate_assets.py
 ```
 
-素材均为本项目程序绘制 / 合成，语音由 ffmpeg 内置的 flite（CMU slt 女声）合成并加工，没有额外美术或音效下载依赖。支持简体中文与英文。
+素材均为本项目程序绘制 / 合成，语音由开源模型 Kokoro（Apache-2.0，af_sarah 女声）合成并加工，重新生成见 `tools/generate_voice.py`，没有额外美术或音效下载依赖。支持简体中文与英文。
 
 ### 手动验收
 

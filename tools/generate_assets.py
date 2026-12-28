@@ -1,6 +1,6 @@
-"""Rebuild original pixel-art assets and synthesized sounds (Pillow, praat-parselmouth + ffmpeg).
+"""Rebuild original pixel-art assets and synthesized sounds (Pillow + ffmpeg).
 
-Generated assets are committed; players and Java builds need none of these.
+Generated assets are committed; players and Java builds need neither dependency.
 """
 from pathlib import Path
 import json
@@ -279,30 +279,7 @@ def make_sounds():
             with wave.open(str(wav), 'wb') as f:
                 f.setnchannels(1); f.setsampwidth(2); f.setframerate(rate); f.writeframes(b''.join(samples))
             subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', str(wav), '-c:a', 'libvorbis', '-q:a', '5', str(target)], check=True)
-    # Synthetic female voice: ffmpeg's flite filter (CMU "slt"). Its own melody is
-    # nearly flat, so Praat redraws the pitch (seconds, Hz) to fall like a real greeting;
-    # one faint short echo keeps a light machine character.
-    import parselmouth
-    from parselmouth.praat import call
-    # The 16 kHz voice is dull: thin the low mids, lift presence and synthesize air above 8 kHz.
-    effects = ('aresample=44100,highpass=f=200,bass=g=-8:f=450,equalizer=f=1500:t=q:w=0.7:g=5,equalizer=f=3200:t=q:w=0.8:g=6,'
-               'treble=g=6:f=5500,aexciter=amount=3:drive=6:freq=5000:ceil=14000,aecho=0.9:0.9:11:0.10,'
-               'acompressor=threshold=0.125:ratio=3:makeup=1.5,loudnorm=I=-15:TP=-1.5:LRA=7,aresample=44100')
-    for name, line, melody in [
-            ('voice_welcome', 'Welcome.', [(.22, 225), (.36, 250), (.50, 215), (.65, 175), (.80, 150)]),
-            ('voice_denied', 'Permission denied.', [(.22, 198), (.38, 196), (.46, 208), (.60, 232), (.76, 262), (.88, 222), (1.03, 240), (1.2, 185), (1.42, 146)])]:
-        with tempfile.TemporaryDirectory() as temp:
-            raw, tuned = str(Path(temp) / 'raw.wav'), str(Path(temp) / 'tuned.wav')
-            subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'lavfi', '-i', f"flite=text='{line}':voice=slt", '-ac', '1', raw], check=True)
-            speech = parselmouth.Sound(raw)
-            manipulation = call(speech, 'To Manipulation', .01, 100, 400)
-            pitch = call(manipulation, 'Extract pitch tier')
-            call(pitch, 'Remove points between', 0, speech.duration)
-            for time, hertz in melody: call(pitch, 'Add point', time, hertz)
-            call([pitch, manipulation], 'Replace pitch tier')
-            call(manipulation, 'Get resynthesis (overlap-add)').save(tuned, 'WAV')
-            subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', tuned, '-af', effects, '-ac', '1',
-                '-c:a', 'libvorbis', '-q:a', '5', str(ASSETS / 'sounds' / (name + '.ogg'))], check=True)
+    # The voice_* clips come from generate_voice.py, which needs a speech model.
     write_json(ASSETS / 'sounds.json', {name: {'subtitle': 'subtitles.accesscontrol.' + name,
         'sounds': ['accesscontrol:' + name]} for name in ['reader_granted', 'reader_denied', 'voice_welcome', 'voice_denied', 'pneumatic_open', 'pneumatic_close']})
 
