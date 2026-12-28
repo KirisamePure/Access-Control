@@ -89,6 +89,8 @@ public final class AccessControl implements ModInitializer {
     public static final SoundEvent GRANTED = sound("reader_granted");
     public static final SoundEvent DENIED = sound("reader_denied");
     public static final SoundEvent VOICE_WELCOME = sound("voice_welcome");
+    public static final SoundEvent VOICE_GOODBYE = sound("voice_goodbye");
+    public static final SoundEvent VOICE_ALLOWED = sound("voice_allowed");
     public static final SoundEvent VOICE_DENIED = sound("voice_denied");
     public static final SoundEvent PNEUMATIC_OPEN = sound("pneumatic_open");
     public static final SoundEvent PNEUMATIC_CLOSE = sound("pneumatic_close");
@@ -108,9 +110,9 @@ public final class AccessControl implements ModInitializer {
     }
 
     /** Beep plus spoken result; the voice clips start with a short pause so the two do not overlap. */
-    static void playVerdict(World world, BlockPos pos, boolean allowed) {
+    static void playVerdict(World world, BlockPos pos, boolean allowed, VoiceLine line) {
         world.playSound(null, pos, allowed ? GRANTED : DENIED, SoundCategory.BLOCKS, 0.65f, 1);
-        world.playSound(null, pos, allowed ? VOICE_WELCOME : VOICE_DENIED, SoundCategory.BLOCKS, 0.8f, 1);
+        world.playSound(null, pos, allowed ? line.sound() : VOICE_DENIED, SoundCategory.BLOCKS, 0.8f, 1);
     }
 
     @Override

@@ -17,6 +17,18 @@
       "accesscontrol:voice_welcome"
     ]
   },
+  "voice_goodbye": {
+    "subtitle": "subtitles.accesscontrol.voice_goodbye",
+    "sounds": [
+      "accesscontrol:voice_goodbye"
+    ]
+  },
+  "voice_allowed": {
+    "subtitle": "subtitles.accesscontrol.voice_allowed",
+    "sounds": [
+      "accesscontrol:voice_allowed"
+    ]
+  },
   "voice_denied": {
     "subtitle": "subtitles.accesscontrol.voice_denied",
     "sounds": [

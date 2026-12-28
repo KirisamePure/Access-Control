@@ -45,7 +45,8 @@ def raise_mission(sound):
 
 def main(model, voices, voice='af_kore', output=SOUNDS):
     engine = Kokoro(model, voices)
-    for name, line, speed in [('voice_welcome', 'Welcome.', .95), ('voice_denied', 'Permission denied.', .85)]:
+    for name, line, speed in [('voice_welcome', 'Welcome.', .95), ('voice_goodbye', 'Goodbye.', .95),
+                              ('voice_allowed', 'Access allowed.', .9), ('voice_denied', 'Permission denied.', .85)]:
         samples, rate = engine.create(line, voice=voice, speed=speed, lang='en-us')
         with tempfile.TemporaryDirectory() as temp:
             path = str(Path(temp) / 'speech.wav')

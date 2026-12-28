@@ -72,10 +72,12 @@ public class ReaderBlock extends HorizontalFacingBlock implements BlockEntityPro
         return swipe(ItemStack.EMPTY, state, world, pos, player);
     }
     private ActionResult swipe(ItemStack stack, BlockState state, World world, BlockPos pos, PlayerEntity player) {
-        if (world.isClient()) return ActionResult.SUCCESS;
         if (player.isSpectator()) return ActionResult.PASS;
+        // Decided on both sides: a client-side success would never send the off-hand attempt.
+        if (!(stack.getItem() instanceof AccessCardItem) && player.getOffHandStack().getItem() instanceof AccessCardItem)
+            return ActionResult.PASS;
+        if (world.isClient()) return ActionResult.SUCCESS;
         if (!(stack.getItem() instanceof AccessCardItem card)) {
-            if (player.getOffHandStack().getItem() instanceof AccessCardItem) return ActionResult.PASS;
             return feedback(false, state, world, pos, player,
                     Text.translatable("message.accesscontrol.denied", state.get(REQUIRED_LEVEL)));
         }
@@ -98,7 +100,7 @@ public class ReaderBlock extends HorizontalFacingBlock implements BlockEntityPro
         world.setBlockState(pos, next, Block.NOTIFY_ALL);
         world.updateNeighbors(pos.offset(state.get(FACING).getOpposite()), this);
         world.scheduleBlockTick(pos, this, AccessRules.PULSE_TICKS);
-        AccessControl.playVerdict(world, pos, allowed);
+        AccessControl.playVerdict(world, pos, allowed, reader.voice());
         player.sendMessage(message.copy().formatted(allowed ? Formatting.GREEN : Formatting.RED), true);
         return ActionResult.SUCCESS;
     }

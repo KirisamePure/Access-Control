@@ -20,18 +20,18 @@ public final class ReaderNetworking {
         return player.hasPermissionLevel(1) && player.interactionManager.getGameMode() == net.minecraft.world.GameMode.CREATIVE;
     }
 
-    public record OpenConfig(BlockPos pos, Identifier dimension, int level) implements CustomPayload {
+    public record OpenConfig(BlockPos pos, Identifier dimension, int level, int voice) implements CustomPayload {
         public static final Id<OpenConfig> ID = new Id<>(AccessControl.id("open_config"));
         public static final PacketCodec<RegistryByteBuf, OpenConfig> CODEC = PacketCodec.tuple(
                 BlockPos.PACKET_CODEC, OpenConfig::pos, Identifier.PACKET_CODEC, OpenConfig::dimension,
-                PacketCodecs.VAR_INT, OpenConfig::level, OpenConfig::new);
+                PacketCodecs.VAR_INT, OpenConfig::level, PacketCodecs.VAR_INT, OpenConfig::voice, OpenConfig::new);
         @Override public Id<? extends CustomPayload> getId() { return ID; }
     }
-    public record SetLevel(BlockPos pos, Identifier dimension, int level) implements CustomPayload {
+    public record SetLevel(BlockPos pos, Identifier dimension, int level, int voice) implements CustomPayload {
         public static final Id<SetLevel> ID = new Id<>(AccessControl.id("set_level"));
         public static final PacketCodec<RegistryByteBuf, SetLevel> CODEC = PacketCodec.tuple(
                 BlockPos.PACKET_CODEC, SetLevel::pos, Identifier.PACKET_CODEC, SetLevel::dimension,
-                PacketCodecs.VAR_INT, SetLevel::level, SetLevel::new);
+                PacketCodecs.VAR_INT, SetLevel::level, PacketCodecs.VAR_INT, SetLevel::voice, SetLevel::new);
         @Override public Id<? extends CustomPayload> getId() { return ID; }
     }
 
@@ -54,7 +54,8 @@ public final class ReaderNetworking {
             return;
         }
         BlockState state = world.getBlockState(payload.pos());
-        if (!state.isOf(AccessControl.READER) && !state.isOf(AccessControl.SUBWAY_GATE)) {
+        // Subway gates always say "Access allowed"; their voice field is ignored.
+        if (!state.isOf(AccessControl.SUBWAY_GATE) && !(state.isOf(AccessControl.READER) && VoiceLine.valid(payload.voice()))) {
             player.sendMessage(Text.translatable("message.accesscontrol.config_rejected").formatted(Formatting.RED), true);
             return;
         }
@@ -63,6 +64,7 @@ public final class ReaderNetworking {
             AccessControl.SUBWAY_GATE.configure(world, center, payload.level());
         } else {
             world.setBlockState(payload.pos(), state.with(ReaderBlock.REQUIRED_LEVEL, payload.level()), Block.NOTIFY_ALL);
+            if (world.getBlockEntity(payload.pos()) instanceof ReaderBlockEntity reader) reader.setVoice(VoiceLine.values()[payload.voice()]);
         }
         player.sendMessage(Text.translatable("message.accesscontrol.config_saved", payload.level()).formatted(Formatting.GREEN), true);
     }
@@ -79,7 +81,8 @@ public final class ReaderNetworking {
             return;
         }
         if (state.isOf(AccessControl.READER) || state.isOf(AccessControl.SUBWAY_GATE)) {
-            ServerPlayNetworking.send(player, new OpenConfig(pos, world.getRegistryKey().getValue(), state.get(ReaderBlock.REQUIRED_LEVEL)));
+            ServerPlayNetworking.send(player, new OpenConfig(pos, world.getRegistryKey().getValue(), state.get(ReaderBlock.REQUIRED_LEVEL),
+                    world.getBlockEntity(pos) instanceof ReaderBlockEntity reader ? reader.voice().ordinal() : VoiceLine.FIXED));
         }
     }
 }

@@ -65,10 +65,12 @@ public final class AccessControlClientTest implements FabricClientGameTest {
             context.waitForScreen(ReaderConfigScreen.class);
             context.takeScreenshot("accesscontrol_reader_config");
             context.clickScreenButton("L4");
+            context.clickScreenButton("Goodbye");
+            context.takeScreenshot("accesscontrol_reader_voice");
             context.clickScreenButton("screen.accesscontrol.save");
             context.waitFor(client -> client.world.getBlockState(reader).get(ReaderBlock.REQUIRED_LEVEL) == 4);
             context.runOnClient(client -> ClientPlayNetworking.send(
-                    new ReaderNetworking.SetLevel(reader, client.world.getRegistryKey().getValue(), 99)));
+                    new ReaderNetworking.SetLevel(reader, client.world.getRegistryKey().getValue(), 99, 0)));
             context.waitTicks(5);
             server.runOnServer(s -> {
                 if (s.getOverworld().getBlockState(reader).get(ReaderBlock.REQUIRED_LEVEL) != 4)
@@ -159,6 +161,26 @@ public final class AccessControlClientTest implements FabricClientGameTest {
                 client.inGameHud.getChatHud().clear(false);
             });
             context.takeScreenshot("subway_gate_card_open");
+            context.waitTicks(AccessRules.COOLDOWN_TICKS);
+            // Real empty-handed click: the gate answers instead of ignoring the player.
+            context.runOnClient(client -> {
+                client.player.getInventory().setSelectedSlot(8);
+                client.inGameHud.setOverlayMessage(net.minecraft.text.Text.empty(), false);
+            });
+            context.waitTicks(5);
+            context.getInput().pressKey(options -> options.useKey);
+            context.waitTicks(5);
+            context.takeScreenshot("subway_gate_empty_hand");
+            context.waitTicks(AccessRules.COOLDOWN_TICKS);
+            // A card in the off hand must work while the main hand is empty.
+            server.runOnServer(s -> s.getPlayerManager().getPlayerList().getFirst().setStackInHand(
+                    net.minecraft.util.Hand.OFF_HAND, new net.minecraft.item.ItemStack(AccessControl.CARDS.getLast())));
+            context.waitTicks(5);
+            context.getInput().pressKey(options -> options.useKey);
+            context.waitFor(client -> client.world.getBlockState(gate).get(DoorBlock.OPEN));
+            server.runOnServer(s -> s.getPlayerManager().getPlayerList().getFirst().setStackInHand(
+                    net.minecraft.util.Hand.OFF_HAND, net.minecraft.item.ItemStack.EMPTY));
+            context.runOnClient(client -> client.player.getInventory().setSelectedSlot(3));
             context.waitTicks(25);
             BlockPos adjacent = gate.east(3);
             int before = context.computeOnClient(client -> ((SlidingDoorRenderer.State) client.getBlockEntityRenderDispatcher()
@@ -263,7 +285,7 @@ public final class AccessControlClientTest implements FabricClientGameTest {
             context.clickScreenButton("[+] " + name);
             context.clickScreenButton("screen.accesscontrol.save");
             context.runOnClient(client -> ClientPlayNetworking.send(new ReaderNetworking.SetLevel(reader,
-                    client.world.getRegistryKey().getValue(), 1)));
+                    client.world.getRegistryKey().getValue(), 1, 0)));
             context.waitTicks(5);
             server.runOnServer(s -> {
                 var entity = (BiometricReaderBlockEntity) s.getOverworld().getBlockEntity(biometric);
@@ -374,6 +396,7 @@ public final class AccessControlClientTest implements FabricClientGameTest {
             context.waitForScreen(BiometricConfigScreen.class);
             context.clickScreenButton("screen.accesscontrol.rules_tab");
             context.clickScreenButton("L3");
+            context.clickScreenButton("Access allowed");
             // The test API only finds plain buttons, so click the checkbox with the real cursor.
             double[] cursor = context.computeOnClient(client -> {
                 for (var widget : client.currentScreen.children())
@@ -396,6 +419,9 @@ public final class AccessControlClientTest implements FabricClientGameTest {
                 var world = s.getOverworld();
                 var entity = (BiometricReaderBlockEntity) world.getBlockEntity(biometric);
                 if (entity.maskBypass()) throw new AssertionError("Mask checkbox was not saved");
+                if (entity.voice() != VoiceLine.ACCESS_ALLOWED) throw new AssertionError("Biometric voice was not saved");
+                if (((ReaderBlockEntity) world.getBlockEntity(reader)).voice() != VoiceLine.GOODBYE)
+                    throw new AssertionError("Card reader voice was not saved");
                 entity.setPlayers(java.util.Map.of(s.getPlayerManager().getPlayerList().getFirst().getUuid(), "tester"));
             });
             context.waitTicks(5);

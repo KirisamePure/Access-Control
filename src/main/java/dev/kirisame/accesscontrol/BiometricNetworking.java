@@ -15,24 +15,24 @@ import net.minecraft.util.math.BlockPos;
 public final class BiometricNetworking {
     private BiometricNetworking() { }
     public record OpenConfig(BlockPos pos, Identifier dimension, String whitelist, String online, String teams, String availableTeams,
-            int clearance, boolean maskBypass) implements CustomPayload {
+            int clearance, boolean maskBypass, int voice) implements CustomPayload {
         public static final Id<OpenConfig> ID = new Id<>(AccessControl.id("open_biometric"));
         public static final PacketCodec<RegistryByteBuf, OpenConfig> CODEC = PacketCodec.tuple(
                 BlockPos.PACKET_CODEC, OpenConfig::pos, Identifier.PACKET_CODEC, OpenConfig::dimension,
                 PacketCodecs.string(8192), OpenConfig::whitelist, PacketCodecs.string(16384), OpenConfig::online,
                 PacketCodecs.string(BiometricWhitelist.MAX_TEAM_INPUT), OpenConfig::teams,
                 PacketCodecs.string(16384), OpenConfig::availableTeams,
-                PacketCodecs.VAR_INT, OpenConfig::clearance, PacketCodecs.BOOLEAN, OpenConfig::maskBypass, OpenConfig::new);
+                PacketCodecs.VAR_INT, OpenConfig::clearance, PacketCodecs.BOOLEAN, OpenConfig::maskBypass, PacketCodecs.VAR_INT, OpenConfig::voice, OpenConfig::new);
         @Override public Id<? extends CustomPayload> getId() { return ID; }
     }
     public record SetWhitelist(BlockPos pos, Identifier dimension, String members, String teams,
-            int clearance, boolean maskBypass) implements CustomPayload {
+            int clearance, boolean maskBypass, int voice) implements CustomPayload {
         public static final Id<SetWhitelist> ID = new Id<>(AccessControl.id("set_biometric_whitelist"));
         public static final PacketCodec<RegistryByteBuf, SetWhitelist> CODEC = PacketCodec.tuple(
                 BlockPos.PACKET_CODEC, SetWhitelist::pos, Identifier.PACKET_CODEC, SetWhitelist::dimension,
                 PacketCodecs.string(BiometricWhitelist.MAX_INPUT), SetWhitelist::members,
                 PacketCodecs.string(BiometricWhitelist.MAX_TEAM_INPUT), SetWhitelist::teams,
-                PacketCodecs.VAR_INT, SetWhitelist::clearance, PacketCodecs.BOOLEAN, SetWhitelist::maskBypass, SetWhitelist::new);
+                PacketCodecs.VAR_INT, SetWhitelist::clearance, PacketCodecs.BOOLEAN, SetWhitelist::maskBypass, PacketCodecs.VAR_INT, SetWhitelist::voice, SetWhitelist::new);
         @Override public Id<? extends CustomPayload> getId() { return ID; }
     }
     public static void register() {
@@ -56,13 +56,14 @@ public final class BiometricNetworking {
         String available = world.getScoreboard().getTeamNames().stream().sorted().limit(128).collect(Collectors.joining("\n"));
         ServerPlayNetworking.send(player, new OpenConfig(pos, world.getRegistryKey().getValue(), encodeProfiles(reader.players()),
                 encodeProfiles(online), String.join("\n", reader.teams()), available,
-                world.getBlockState(pos).get(BiometricReaderBlock.CLEARANCE), reader.maskBypass()));
+                world.getBlockState(pos).get(BiometricReaderBlock.CLEARANCE), reader.maskBypass(), reader.voice().ordinal()));
     }
     static void configure(ServerPlayerEntity player, SetWhitelist payload) {
         if (!accessible(player, payload.pos(), payload.dimension())) { reject(player); return; }
         var world = player.getEntityWorld();
         if (!(world.getBlockEntity(payload.pos()) instanceof BiometricReaderBlockEntity reader)
                 || !world.getBlockState(payload.pos()).isOf(AccessControl.BIOMETRIC_READER)
+                || !VoiceLine.valid(payload.voice())
                 || payload.clearance() != 0 && !AccessRules.validLevel(payload.clearance())) { reject(player); return; }
         final Set<UUID> ids;
         final Set<String> teams;
@@ -84,6 +85,7 @@ public final class BiometricNetworking {
         reader.setPlayers(entries);
         reader.setTeams(teams);
         reader.setMaskBypass(payload.maskBypass());
+        reader.setVoice(VoiceLine.values()[payload.voice()]);
         world.setBlockState(payload.pos(), world.getBlockState(payload.pos())
                 .with(BiometricReaderBlock.CLEARANCE, payload.clearance()), Block.NOTIFY_ALL);
         player.sendMessage(Text.translatable("message.accesscontrol.whitelist_saved", entries.size(), teams.size()).formatted(Formatting.GREEN), true);

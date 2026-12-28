@@ -24,6 +24,7 @@ public final class BiometricConfigScreen extends Screen {
     private boolean maskBypass;
     private final ButtonWidget[] clearances = new ButtonWidget[5];
     private CheckboxWidget maskBox;
+    private final VoicePicker voice;
     private final ButtonWidget[] rows = new ButtonWidget[PAGE_SIZE];
     private final UUID[] rowIds = new UUID[PAGE_SIZE];
     private TextFieldWidget input;
@@ -47,6 +48,7 @@ public final class BiometricConfigScreen extends Screen {
         teamCandidates.addAll(selectedTeams);
         clearance = config.clearance();
         maskBypass = config.maskBypass();
+        voice = new VoicePicker(config.voice());
         config.availableTeams().lines().filter(name -> !name.isBlank()).forEach(teamCandidates::add);
     }
     @Override protected void init() {
@@ -61,10 +63,11 @@ public final class BiometricConfigScreen extends Screen {
             int level = i;
             clearances[i] = addDrawableChild(ButtonWidget.builder(
                     level == 0 ? Text.translatable("screen.accesscontrol.no_clearance") : Text.literal("L" + level),
-                    b -> { clearance = level; refresh(); }).dimensions(left + 12 + i * 58, top + 72, 54, 20).build());
+                    b -> { clearance = level; refresh(); }).dimensions(left + 12 + i * 58, top + 64, 54, 20).build());
         }
+        voice.init(left + 12, top + 116, 286, this::addDrawableChild);
         maskBox = addDrawableChild(CheckboxWidget.builder(Text.translatable("screen.accesscontrol.mask_bypass"), textRenderer)
-                .pos(left + 12, top + 132).checked(maskBypass).callback((box, checked) -> maskBypass = checked).build());
+                .pos(left + 12, top + 148).checked(maskBypass).callback((box, checked) -> maskBypass = checked).build());
         for (int i = 0; i < PAGE_SIZE; i++) {
             int index = i;
             rows[i] = addDrawableChild(ButtonWidget.builder(Text.empty(), button -> {
@@ -96,7 +99,7 @@ public final class BiometricConfigScreen extends Screen {
         addDrawableChild(ButtonWidget.builder(Text.translatable("screen.accesscontrol.save"), button -> {
             ClientPlayNetworking.send(new BiometricNetworking.SetWhitelist(config.pos(), config.dimension(),
                     selected.stream().map(UUID::toString).collect(Collectors.joining("\n")), String.join("\n", selectedTeams),
-                    clearance, maskBypass));
+                    clearance, maskBypass, voice.selected()));
             close();
         }).dimensions(left + 12, top + 202, 139, 20).build());
         addDrawableChild(ButtonWidget.builder(Text.translatable("gui.cancel"), button -> close())
@@ -156,6 +159,7 @@ public final class BiometricConfigScreen extends Screen {
         rulesTab.active = tab != Tab.RULES;
         input.visible = add.visible = previous.visible = next.visible = lists;
         maskBox.visible = !lists;
+        voice.setVisible(!lists);
         for (int i = 0; i < clearances.length; i++) {
             clearances[i].visible = !lists;
             clearances[i].active = clearance != i;
@@ -186,10 +190,11 @@ public final class BiometricConfigScreen extends Screen {
         context.fill(left, top, left + 310, top + 232, 0xFF111C27);
         context.drawCenteredTextWithShadow(textRenderer, title, width / 2, top + 9, 0xFFE5F7FF);
         if (tab == Tab.RULES) {
-            context.drawTextWithShadow(textRenderer, Text.translatable("screen.accesscontrol.clearance_label"), left + 12, top + 57, 0xFFA9C0CE);
+            context.drawTextWithShadow(textRenderer, Text.translatable("screen.accesscontrol.clearance_label"), left + 12, top + 52, 0xFFA9C0CE);
             context.drawTextWithShadow(textRenderer, clearance == 0 ? Text.translatable("screen.accesscontrol.clearance_none")
-                    : Text.translatable("screen.accesscontrol.clearance_rule", clearance), left + 12, top + 99, 0xFF67E2CD);
-            context.drawTextWithShadow(textRenderer, Text.translatable("screen.accesscontrol.mask_hint"), left + 12, top + 155, 0xFFA9C0CE);
+                    : Text.translatable("screen.accesscontrol.clearance_rule", clearance), left + 12, top + 88, 0xFF67E2CD);
+            context.drawTextWithShadow(textRenderer, Text.translatable("screen.accesscontrol.voice_label"), left + 12, top + 104, 0xFFA9C0CE);
+            context.drawTextWithShadow(textRenderer, Text.translatable("screen.accesscontrol.mask_hint"), left + 12, top + 170, 0xFFA9C0CE);
             super.render(context, mouseX, mouseY, delta);
             return;
         }

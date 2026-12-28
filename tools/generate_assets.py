@@ -281,7 +281,7 @@ def make_sounds():
             subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', str(wav), '-c:a', 'libvorbis', '-q:a', '5', str(target)], check=True)
     # The voice_* clips come from generate_voice.py, which needs a speech model.
     write_json(ASSETS / 'sounds.json', {name: {'subtitle': 'subtitles.accesscontrol.' + name,
-        'sounds': ['accesscontrol:' + name]} for name in ['reader_granted', 'reader_denied', 'voice_welcome', 'voice_denied', 'pneumatic_open', 'pneumatic_close']})
+        'sounds': ['accesscontrol:' + name]} for name in ['reader_granted', 'reader_denied', 'voice_welcome', 'voice_goodbye', 'voice_allowed', 'voice_denied', 'pneumatic_open', 'pneumatic_close']})
 
 
 def make_expansion():
@@ -583,6 +583,9 @@ def make_teams_and_mask():
         'message.accesscontrol.master_granted': '万能卡验证通过 · 欢迎通行',
         'subtitles.accesscontrol.voice_welcome': '门禁语音：“Welcome”',
         'subtitles.accesscontrol.voice_denied': '门禁语音：“Permission denied”',
+        'subtitles.accesscontrol.voice_goodbye': '门禁语音：“Goodbye”',
+        'subtitles.accesscontrol.voice_allowed': '门禁语音：“Access allowed”',
+        'screen.accesscontrol.voice_label': '通过时播报的语音（点击可试听）：',
         'message.accesscontrol.whitelist_saved': '生物识别门禁设置已保存：%s 名玩家，%s 个队伍',
         'screen.accesscontrol.players_tab': '玩家白名单',
         'screen.accesscontrol.teams_tab': '队伍白名单',
@@ -590,7 +593,7 @@ def make_teams_and_mask():
         'screen.accesscontrol.team_input': '原版队伍内部名称',
         'screen.accesscontrol.invalid_team': '请先使用 /team 创建队伍，再选择或输入内部名称',
         'screen.accesscontrol.teams_full': '最多允许 64 个队伍',
-        'screen.accesscontrol.rules_tab': '通行权限',
+        'screen.accesscontrol.rules_tab': '通行设置',
         'screen.accesscontrol.no_clearance': '无需权限',
         'screen.accesscontrol.clearance_label': '除白名单外，还需要的门禁卡权限：',
         'screen.accesscontrol.clearance_none': '白名单内的人员空手验证即可通行',
@@ -599,10 +602,11 @@ def make_teams_and_mask():
         'screen.accesscontrol.mask_hint': '面具只能冒充身份，不能代替门禁卡',
     }
     en = dict(zip(zh, ['Silicone Skin Mask', 'Master Access Card', 'Master card accepted · Welcome',
-        'Voice: "Welcome"', 'Voice: "Permission denied"', 'Biometric reader saved: %s player(s), %s team(s)',
+        'Voice: "Welcome"', 'Voice: "Permission denied"',
+        'Voice: "Goodbye"', 'Voice: "Access allowed"', 'Granted voice (click to preview):', 'Biometric reader saved: %s player(s), %s team(s)',
         'Players', 'Teams', 'Allowed teams: %s / 64',
         'Vanilla team internal name', 'Create a vanilla team first; use its internal name', 'Maximum 64 allowed teams',
-        'Clearance', 'None', 'Card clearance required besides the whitelist:', 'Whitelisted people pass with empty hands',
+        'Rules', 'None', 'Card clearance required besides the whitelist:', 'Whitelisted people pass with empty hands',
         'Whitelisted people must also hold an L%s+ card', 'Can be fooled by a skin mask',
         'A mask fakes identity only, never an access card']))
     for lang, additions in [('zh_cn',zh),('en_us',en)]:

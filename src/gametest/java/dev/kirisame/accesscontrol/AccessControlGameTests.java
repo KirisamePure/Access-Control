@@ -74,6 +74,47 @@ public final class AccessControlGameTests {
             context.complete();
         });
     }
+    @GameTest public void readerVoiceIsConfiguredAndSaved(TestContext context) {
+        BlockPos pos = reader(context, 1);
+        var world = context.getWorld();
+        var entity = (ReaderBlockEntity) world.getBlockEntity(pos);
+        check(context, entity.voice() == VoiceLine.WELCOME, "Unexpected default voice");
+        var player = context.createMockCreativeServerPlayerInWorld();
+        player.changeGameMode(GameMode.CREATIVE);
+        player.setPosition(pos.toCenterPos());
+        var profile = new net.minecraft.server.PlayerConfigEntry(player.getGameProfile());
+        var dimension = world.getRegistryKey().getValue();
+        world.getServer().getPlayerManager().addToOperators(profile, java.util.Optional.of(1), java.util.Optional.of(false));
+        try {
+            for (VoiceLine line : VoiceLine.values()) {
+                ReaderNetworking.configure(player, new ReaderNetworking.SetLevel(pos, dimension, 2, line.ordinal()));
+                check(context, entity.voice() == line, "Voice not saved: " + line);
+                var registries = world.getRegistryManager();
+                var copy = new ReaderBlockEntity(pos, world.getBlockState(pos));
+                copy.read(net.minecraft.storage.NbtReadView.create(net.minecraft.util.ErrorReporter.EMPTY, registries, entity.createNbt(registries)));
+                check(context, copy.voice() == line, "Voice lost during save/load: " + line);
+            }
+            for (int invalid : new int[]{-1, 3}) ReaderNetworking.configure(player, new ReaderNetworking.SetLevel(pos, dimension, 4, invalid));
+            check(context, world.getBlockState(pos).get(ReaderBlock.REQUIRED_LEVEL) == 2, "Invalid voice partially changed the reader");
+        } finally { world.getServer().getPlayerManager().removeFromOperators(profile); }
+        context.complete();
+    }
+    @GameTest public void gateDeniesEmptyHandButAllowsBuilding(TestContext context) {
+        BlockPos center = gate(context);
+        var world = context.getWorld();
+        var player = context.createMockPlayer(GameMode.SURVIVAL);
+        var hit = new BlockHitResult(center.toCenterPos(), Direction.NORTH, center, false);
+        var state = world.getBlockState(center);
+        check(context, AccessControl.SUBWAY_GATE.onUseWithItem(new ItemStack(Blocks.STONE), state, world, center, player, Hand.MAIN_HAND, hit)
+                == net.minecraft.util.ActionResult.PASS, "Blocks can no longer be placed against a gate");
+        check(context, AccessControl.SUBWAY_GATE.onUseWithItem(ItemStack.EMPTY, state, world, center, player, Hand.MAIN_HAND, hit)
+                == net.minecraft.util.ActionResult.SUCCESS, "Empty hand got no reaction");
+        checkGate(context, center, false);
+        player.setStackInHand(Hand.OFF_HAND, new ItemStack(AccessControl.CARDS.getFirst()));
+        check(context, AccessControl.SUBWAY_GATE.onUseWithItem(ItemStack.EMPTY, state, world, center, player, Hand.MAIN_HAND, hit)
+                == net.minecraft.util.ActionResult.PASS, "Off-hand card never gets its turn");
+        context.complete();
+    }
     @GameTest public void masterCardOpensReaderAndGate(TestContext context) {
         BlockPos pos = reader(context, 4);
         var world = context.getWorld();
@@ -122,7 +163,7 @@ public final class AccessControlGameTests {
         var player = context.createMockCreativeServerPlayerInWorld();
         check(context, !player.hasPermissionLevel(1), "Mock player unexpectedly has OP");
         ReaderNetworking.configure(player, new ReaderNetworking.SetLevel(pos,
-                context.getWorld().getRegistryKey().getValue(), 1));
+                context.getWorld().getRegistryKey().getValue(), 1, 0));
         check(context, context.getWorld().getBlockState(pos).get(ReaderBlock.REQUIRED_LEVEL) == 4,
                 "Non-operator packet lowered clearance");
         context.complete();

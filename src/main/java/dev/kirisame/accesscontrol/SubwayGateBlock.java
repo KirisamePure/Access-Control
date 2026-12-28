@@ -5,6 +5,7 @@ import net.minecraft.block.*;
 import net.minecraft.block.enums.DoubleBlockHalf;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.player.PlayerEntity;
+import net.minecraft.item.BlockItem;
 import net.minecraft.item.ItemPlacementContext;
 import net.minecraft.item.ItemStack;
 import net.minecraft.server.world.ServerWorld;
@@ -129,22 +130,25 @@ public final class SubwayGateBlock extends SlidingDoorBlock {
     }
     @Override protected ActionResult onUseWithItem(ItemStack stack, BlockState state, World world, BlockPos pos,
             PlayerEntity player, Hand hand, BlockHitResult hit) {
-        if (world.isClient()) return ActionResult.SUCCESS;
         if (player.isSpectator()) return ActionResult.PASS;
-        if (!(stack.getItem() instanceof AccessCardItem card)) return ActionResult.PASS;
+        AccessCardItem card = stack.getItem() instanceof AccessCardItem held ? held : null;
+        // Leave room for an off-hand card and for building against the cabinets.
+        if (card == null && (hand == Hand.OFF_HAND || stack.getItem() instanceof BlockItem
+                || player.getOffHandStack().getItem() instanceof AccessCardItem)) return ActionResult.PASS;
+        if (world.isClient()) return ActionResult.SUCCESS;
         BlockPos center = center(state, pos);
         // The whole lane shares its center's cooldown: switching cabinets does not evade it.
         if (!(world.getBlockEntity(center) instanceof SlidingDoorBlockEntity entity)) return ActionResult.FAIL;
         if (!entity.cooldown.tryUse(player.getUuid(), world.getTime())) return ActionResult.SUCCESS;
-        boolean granted = card.grants(state.get(ReaderBlock.REQUIRED_LEVEL));
+        boolean granted = card != null && card.grants(state.get(ReaderBlock.REQUIRED_LEVEL));
         if (granted && intact(state, world, pos)) {
             entity.gatePowerUntil = world.getTime() + AccessRules.PULSE_TICKS;
             entity.markDirty();
             neighborUpdate(world.getBlockState(center), world, center, this, null, false);
             world.scheduleBlockTick(center, this, AccessRules.PULSE_TICKS);
         }
-        AccessControl.playVerdict(world, pos, granted);
-        player.sendMessage((card.isMaster() ? Text.translatable("message.accesscontrol.master_granted") : Text.translatable(granted ? "message.accesscontrol.granted" : "message.accesscontrol.denied",
+        AccessControl.playVerdict(world, pos, granted, VoiceLine.ACCESS_ALLOWED);
+        player.sendMessage((card != null && card.isMaster() ? Text.translatable("message.accesscontrol.master_granted") : Text.translatable(granted ? "message.accesscontrol.granted" : "message.accesscontrol.denied",
                 state.get(ReaderBlock.REQUIRED_LEVEL))).formatted(granted ? Formatting.GREEN : Formatting.RED), true);
         return ActionResult.SUCCESS;
     }

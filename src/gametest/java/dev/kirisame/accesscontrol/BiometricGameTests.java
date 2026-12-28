@@ -40,7 +40,7 @@ public final class BiometricGameTests {
     }
     private void whitelist(TestContext context, BlockPos pos, ServerPlayerEntity player, String value) {
         player.setPosition(pos.toCenterPos());
-        BiometricNetworking.configure(player, new BiometricNetworking.SetWhitelist(pos, context.getWorld().getRegistryKey().getValue(), value, "", 0, true));
+        BiometricNetworking.configure(player, new BiometricNetworking.SetWhitelist(pos, context.getWorld().getRegistryKey().getValue(), value, "", 0, true, 0));
     }
     @GameTest public void allConfigurationRequiresCreativeAndOp(TestContext context) {
         var world = context.getWorld();
@@ -62,7 +62,7 @@ public final class BiometricGameTests {
         Runnable rejected = () -> {
             for (BlockPos target : List.of(card, gate)) {
                 player.setPosition(target.toCenterPos());
-                ReaderNetworking.configure(player, new ReaderNetworking.SetLevel(target, dimension, 4));
+                ReaderNetworking.configure(player, new ReaderNetworking.SetLevel(target, dimension, 4, 0));
                 check(context, world.getBlockState(target).get(ReaderBlock.REQUIRED_LEVEL) == 1, "Unauthorized level change");
             }
             whitelist(context, bio, player, player.getUuidAsString());
@@ -80,7 +80,7 @@ public final class BiometricGameTests {
             player.changeGameMode(GameMode.CREATIVE);
             for (BlockPos target : List.of(card, gate)) {
                 player.setPosition(target.toCenterPos());
-                ReaderNetworking.configure(player, new ReaderNetworking.SetLevel(target, dimension, 4));
+                ReaderNetworking.configure(player, new ReaderNetworking.SetLevel(target, dimension, 4, 0));
                 check(context, world.getBlockState(target).get(ReaderBlock.REQUIRED_LEVEL) == 4, "Creative OP config failed");
             }
             whitelist(context, bio, player, player.getUuidAsString());
@@ -166,7 +166,7 @@ public final class BiometricGameTests {
             whitelist(context, pos, player, UUID.randomUUID() + "\ninvalid");
             check(context, reader(context, pos).players().size() == 1 && reader(context, pos).allows(id), "Malformed save partially changed whitelist");
             player.setPosition(pos.toCenterPos().add(100, 0, 0));
-            BiometricNetworking.configure(player, new BiometricNetworking.SetWhitelist(pos, world.getRegistryKey().getValue(), "", "", 0, true));
+            BiometricNetworking.configure(player, new BiometricNetworking.SetWhitelist(pos, world.getRegistryKey().getValue(), "", "", 0, true, 0));
             check(context, reader(context, pos).allows(id), "Distant actor changed whitelist");
         } finally { world.getServer().getPlayerManager().removeFromOperators(profile); }
         context.complete();
@@ -303,13 +303,17 @@ public final class BiometricGameTests {
         var dimension = world.getRegistryKey().getValue();
         world.getServer().getPlayerManager().addToOperators(profile, Optional.of(1), Optional.of(false));
         try {
-            BiometricNetworking.configure(player, new BiometricNetworking.SetWhitelist(pos, dimension, player.getUuidAsString(), "", 4, false));
+            BiometricNetworking.configure(player, new BiometricNetworking.SetWhitelist(pos, dimension, player.getUuidAsString(), "", 4, false, 1));
+            check(context, reader(context, pos).voice() == VoiceLine.GOODBYE, "Biometric voice not saved");
             check(context, world.getBlockState(pos).get(BiometricReaderBlock.CLEARANCE) == 4, "Clearance not saved");
             check(context, !reader(context, pos).maskBypass() && reader(context, pos).allows(player.getUuid()), "Settings not saved together");
             for (int invalid : new int[]{-1, 5, 99})
-                BiometricNetworking.configure(player, new BiometricNetworking.SetWhitelist(pos, dimension, "", "", invalid, true));
+                BiometricNetworking.configure(player, new BiometricNetworking.SetWhitelist(pos, dimension, "", "", invalid, true, 0));
+            for (int invalid : new int[]{-1, 3})
+                BiometricNetworking.configure(player, new BiometricNetworking.SetWhitelist(pos, dimension, "", "", 0, true, invalid));
             player.changeGameMode(GameMode.SURVIVAL);
-            BiometricNetworking.configure(player, new BiometricNetworking.SetWhitelist(pos, dimension, "", "", 0, true));
+            BiometricNetworking.configure(player, new BiometricNetworking.SetWhitelist(pos, dimension, "", "", 0, true, 0));
+            check(context, reader(context, pos).voice() == VoiceLine.GOODBYE, "Rejected request changed the voice");
             check(context, world.getBlockState(pos).get(BiometricReaderBlock.CLEARANCE) == 4 && !reader(context, pos).maskBypass()
                     && reader(context, pos).allows(player.getUuid()), "Rejected request changed settings");
         } finally { world.getServer().getPlayerManager().removeFromOperators(profile); }
@@ -335,12 +339,12 @@ public final class BiometricGameTests {
         String name = "bio_" + UUID.randomUUID().toString().substring(0, 8);
         var team = world.getScoreboard().addTeam(name);
         try {
-            BiometricNetworking.configure(player, new BiometricNetworking.SetWhitelist(pos, world.getRegistryKey().getValue(), player.getUuidAsString(), name, 0, true));
+            BiometricNetworking.configure(player, new BiometricNetworking.SetWhitelist(pos, world.getRegistryKey().getValue(), player.getUuidAsString(), name, 0, true, 0));
             check(context, reader(context, pos).teams().contains(name), "Real team save rejected");
-            BiometricNetworking.configure(player, new BiometricNetworking.SetWhitelist(pos, world.getRegistryKey().getValue(), "", "nonexistent_" + name, 0, true));
+            BiometricNetworking.configure(player, new BiometricNetworking.SetWhitelist(pos, world.getRegistryKey().getValue(), "", "nonexistent_" + name, 0, true, 0));
             check(context, reader(context, pos).allows(player.getUuid()) && reader(context, pos).teams().contains(name), "Unknown team partially changed lists");
             player.changeGameMode(GameMode.SURVIVAL);
-            BiometricNetworking.configure(player, new BiometricNetworking.SetWhitelist(pos, world.getRegistryKey().getValue(), "", "", 0, true));
+            BiometricNetworking.configure(player, new BiometricNetworking.SetWhitelist(pos, world.getRegistryKey().getValue(), "", "", 0, true, 0));
             check(context, reader(context, pos).teams().contains(name), "Survival OP changed teams");
         } finally {
             world.getServer().getPlayerManager().removeFromOperators(profile);
