@@ -4,7 +4,7 @@
 
 ## 安装
 
-将 `access-control-0.7.0.jar`（不是 `-sources.jar`）与 **Fabric API 0.138.4+1.21.10** 放入 `mods` 目录，使用 Fabric Loader 0.17.3 或更新兼容版本启动。客户端和服务器均需更新；升级时移除旧版本 JAR。
+将 `access-control-0.7.1.jar`（不是 `-sources.jar`）与 **Fabric API 0.138.4+1.21.10** 放入 `mods` 目录，使用 Fabric Loader 0.17.3 或更新兼容版本启动。客户端和服务器均需更新；升级时移除旧版本 JAR。
 
 ## 玩法
 
@@ -81,7 +81,7 @@ Windows 使用 `gradlew.bat`。构建产物位于 `build/libs/`。JUnit 检查�
 python tools/generate_assets.py
 ```
 
-素材均为本项目程序绘制 / 合成，语音由开源模型 Kokoro（Apache-2.0，af_sarah 女声）合成并加工，重新生成见 `tools/generate_voice.py`，没有额外美术或音效下载依赖。支持简体中文与英文。
+素材均为本项目程序绘制 / 合成，语音由开源模型 Kokoro（Apache-2.0，af_kore 女声）合成并加工，重新生成见 `tools/generate_voice.py`，没有额外美术或音效下载依赖。支持简体中文与英文。
 
 ### 手动验收
 

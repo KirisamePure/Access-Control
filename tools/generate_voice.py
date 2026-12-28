@@ -18,10 +18,10 @@ from kokoro_onnx import Kokoro
 from parselmouth.praat import call
 
 SOUNDS = Path(__file__).resolve().parents[1] / 'src/main/resources/assets/accesscontrol/sounds'
-# Leading pause keeps clear of the reader's beep; one faint echo leaves a hint of machine.
+# Leading pause keeps clear of the reader's beep; two very short echoes give a light machine tone.
 EFFECTS = ('silenceremove=start_periods=1:start_threshold=-45dB,adelay=220,aresample=44100,highpass=f=130,'
-           'equalizer=f=250:t=q:w=0.8:g=-3,equalizer=f=3000:t=q:w=0.8:g=4,treble=g=3:f=6000,'
-           'aecho=0.9:0.9:11:0.08,loudnorm=I=-15:TP=-1.5:LRA=7,aresample=44100')
+           'equalizer=f=250:t=q:w=0.8:g=-3,equalizer=f=3000:t=q:w=0.8:g=7,treble=g=4:f=6000,'
+           'aecho=0.9:0.9:7|13:0.28|0.16,loudnorm=I=-15:TP=-1.5:LRA=7,aresample=44100')
 
 
 def raise_mission(sound):
@@ -43,7 +43,7 @@ def raise_mission(sound):
     return call(manipulation, 'Get resynthesis (overlap-add)')
 
 
-def main(model, voices, voice='af_sarah', output=SOUNDS):
+def main(model, voices, voice='af_kore', output=SOUNDS):
     engine = Kokoro(model, voices)
     for name, line, speed in [('voice_welcome', 'Welcome.', .95), ('voice_denied', 'Permission denied.', .85)]:
         samples, rate = engine.create(line, voice=voice, speed=speed, lang='en-us')
