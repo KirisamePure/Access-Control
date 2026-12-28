@@ -1,51 +1,243 @@
 {
   "variants": {
-    "facing=north,status=0": {
+    "clearance=0,facing=north,status=0": {
       "model": "accesscontrol:block/biometric_s0",
       "y": 0
     },
-    "facing=east,status=0": {
+    "clearance=0,facing=east,status=0": {
       "model": "accesscontrol:block/biometric_s0",
       "y": 90
     },
-    "facing=south,status=0": {
+    "clearance=0,facing=south,status=0": {
       "model": "accesscontrol:block/biometric_s0",
       "y": 180
     },
-    "facing=west,status=0": {
+    "clearance=0,facing=west,status=0": {
       "model": "accesscontrol:block/biometric_s0",
       "y": 270
     },
-    "facing=north,status=1": {
+    "clearance=0,facing=north,status=1": {
       "model": "accesscontrol:block/biometric_s1",
       "y": 0
     },
-    "facing=east,status=1": {
+    "clearance=0,facing=east,status=1": {
       "model": "accesscontrol:block/biometric_s1",
       "y": 90
     },
-    "facing=south,status=1": {
+    "clearance=0,facing=south,status=1": {
       "model": "accesscontrol:block/biometric_s1",
       "y": 180
     },
-    "facing=west,status=1": {
+    "clearance=0,facing=west,status=1": {
       "model": "accesscontrol:block/biometric_s1",
       "y": 270
     },
-    "facing=north,status=2": {
+    "clearance=0,facing=north,status=2": {
       "model": "accesscontrol:block/biometric_s2",
       "y": 0
     },
-    "facing=east,status=2": {
+    "clearance=0,facing=east,status=2": {
       "model": "accesscontrol:block/biometric_s2",
       "y": 90
     },
-    "facing=south,status=2": {
+    "clearance=0,facing=south,status=2": {
       "model": "accesscontrol:block/biometric_s2",
       "y": 180
     },
-    "facing=west,status=2": {
+    "clearance=0,facing=west,status=2": {
       "model": "accesscontrol:block/biometric_s2",
+      "y": 270
+    },
+    "clearance=1,facing=north,status=0": {
+      "model": "accesscontrol:block/biometric_l1_s0",
+      "y": 0
+    },
+    "clearance=1,facing=east,status=0": {
+      "model": "accesscontrol:block/biometric_l1_s0",
+      "y": 90
+    },
+    "clearance=1,facing=south,status=0": {
+      "model": "accesscontrol:block/biometric_l1_s0",
+      "y": 180
+    },
+    "clearance=1,facing=west,status=0": {
+      "model": "accesscontrol:block/biometric_l1_s0",
+      "y": 270
+    },
+    "clearance=1,facing=north,status=1": {
+      "model": "accesscontrol:block/biometric_l1_s1",
+      "y": 0
+    },
+    "clearance=1,facing=east,status=1": {
+      "model": "accesscontrol:block/biometric_l1_s1",
+      "y": 90
+    },
+    "clearance=1,facing=south,status=1": {
+      "model": "accesscontrol:block/biometric_l1_s1",
+      "y": 180
+    },
+    "clearance=1,facing=west,status=1": {
+      "model": "accesscontrol:block/biometric_l1_s1",
+      "y": 270
+    },
+    "clearance=1,facing=north,status=2": {
+      "model": "accesscontrol:block/biometric_l1_s2",
+      "y": 0
+    },
+    "clearance=1,facing=east,status=2": {
+      "model": "accesscontrol:block/biometric_l1_s2",
+      "y": 90
+    },
+    "clearance=1,facing=south,status=2": {
+      "model": "accesscontrol:block/biometric_l1_s2",
+      "y": 180
+    },
+    "clearance=1,facing=west,status=2": {
+      "model": "accesscontrol:block/biometric_l1_s2",
+      "y": 270
+    },
+    "clearance=2,facing=north,status=0": {
+      "model": "accesscontrol:block/biometric_l2_s0",
+      "y": 0
+    },
+    "clearance=2,facing=east,status=0": {
+      "model": "accesscontrol:block/biometric_l2_s0",
+      "y": 90
+    },
+    "clearance=2,facing=south,status=0": {
+      "model": "accesscontrol:block/biometric_l2_s0",
+      "y": 180
+    },
+    "clearance=2,facing=west,status=0": {
+      "model": "accesscontrol:block/biometric_l2_s0",
+      "y": 270
+    },
+    "clearance=2,facing=north,status=1": {
+      "model": "accesscontrol:block/biometric_l2_s1",
+      "y": 0
+    },
+    "clearance=2,facing=east,status=1": {
+      "model": "accesscontrol:block/biometric_l2_s1",
+      "y": 90
+    },
+    "clearance=2,facing=south,status=1": {
+      "model": "accesscontrol:block/biometric_l2_s1",
+      "y": 180
+    },
+    "clearance=2,facing=west,status=1": {
+      "model": "accesscontrol:block/biometric_l2_s1",
+      "y": 270
+    },
+    "clearance=2,facing=north,status=2": {
+      "model": "accesscontrol:block/biometric_l2_s2",
+      "y": 0
+    },
+    "clearance=2,facing=east,status=2": {
+      "model": "accesscontrol:block/biometric_l2_s2",
+      "y": 90
+    },
+    "clearance=2,facing=south,status=2": {
+      "model": "accesscontrol:block/biometric_l2_s2",
+      "y": 180
+    },
+    "clearance=2,facing=west,status=2": {
+      "model": "accesscontrol:block/biometric_l2_s2",
+      "y": 270
+    },
+    "clearance=3,facing=north,status=0": {
+      "model": "accesscontrol:block/biometric_l3_s0",
+      "y": 0
+    },
+    "clearance=3,facing=east,status=0": {
+      "model": "accesscontrol:block/biometric_l3_s0",
+      "y": 90
+    },
+    "clearance=3,facing=south,status=0": {
+      "model": "accesscontrol:block/biometric_l3_s0",
+      "y": 180
+    },
+    "clearance=3,facing=west,status=0": {
+      "model": "accesscontrol:block/biometric_l3_s0",
+      "y": 270
+    },
+    "clearance=3,facing=north,status=1": {
+      "model": "accesscontrol:block/biometric_l3_s1",
+      "y": 0
+    },
+    "clearance=3,facing=east,status=1": {
+      "model": "accesscontrol:block/biometric_l3_s1",
+      "y": 90
+    },
+    "clearance=3,facing=south,status=1": {
+      "model": "accesscontrol:block/biometric_l3_s1",
+      "y": 180
+    },
+    "clearance=3,facing=west,status=1": {
+      "model": "accesscontrol:block/biometric_l3_s1",
+      "y": 270
+    },
+    "clearance=3,facing=north,status=2": {
+      "model": "accesscontrol:block/biometric_l3_s2",
+      "y": 0
+    },
+    "clearance=3,facing=east,status=2": {
+      "model": "accesscontrol:block/biometric_l3_s2",
+      "y": 90
+    },
+    "clearance=3,facing=south,status=2": {
+      "model": "accesscontrol:block/biometric_l3_s2",
+      "y": 180
+    },
+    "clearance=3,facing=west,status=2": {
+      "model": "accesscontrol:block/biometric_l3_s2",
+      "y": 270
+    },
+    "clearance=4,facing=north,status=0": {
+      "model": "accesscontrol:block/biometric_l4_s0",
+      "y": 0
+    },
+    "clearance=4,facing=east,status=0": {
+      "model": "accesscontrol:block/biometric_l4_s0",
+      "y": 90
+    },
+    "clearance=4,facing=south,status=0": {
+      "model": "accesscontrol:block/biometric_l4_s0",
+      "y": 180
+    },
+    "clearance=4,facing=west,status=0": {
+      "model": "accesscontrol:block/biometric_l4_s0",
+      "y": 270
+    },
+    "clearance=4,facing=north,status=1": {
+      "model": "accesscontrol:block/biometric_l4_s1",
+      "y": 0
+    },
+    "clearance=4,facing=east,status=1": {
+      "model": "accesscontrol:block/biometric_l4_s1",
+      "y": 90
+    },
+    "clearance=4,facing=south,status=1": {
+      "model": "accesscontrol:block/biometric_l4_s1",
+      "y": 180
+    },
+    "clearance=4,facing=west,status=1": {
+      "model": "accesscontrol:block/biometric_l4_s1",
+      "y": 270
+    },
+    "clearance=4,facing=north,status=2": {
+      "model": "accesscontrol:block/biometric_l4_s2",
+      "y": 0
+    },
+    "clearance=4,facing=east,status=2": {
+      "model": "accesscontrol:block/biometric_l4_s2",
+      "y": 90
+    },
+    "clearance=4,facing=south,status=2": {
+      "model": "accesscontrol:block/biometric_l4_s2",
+      "y": 180
+    },
+    "clearance=4,facing=west,status=2": {
+      "model": "accesscontrol:block/biometric_l4_s2",
       "y": 270
     }
   }

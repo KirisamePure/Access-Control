@@ -28,9 +28,10 @@
   "block.accesscontrol.biometric_reader": "生物识别门禁",
   "message.accesscontrol.empty_hands": "请腾空双手，再右键进行生物识别",
   "message.accesscontrol.bio_granted": "身份识别通过 · 欢迎通行",
-  "message.accesscontrol.bio_denied": "权限不足 · 身份未获授权",
-  "message.accesscontrol.whitelist_saved": "生物识别白名单已保存：%s 名玩家，%s 个队伍",
-  "screen.accesscontrol.biometric_title": "生物识别 · 玩家白名单",
+  "message.accesscontrol.bio_denied": "验证未通过 · 您无权通行",
+  "message.accesscontrol.bio_clearance": "身份已确认 · 需要 L%s 权限，请手持相应门禁卡",
+  "message.accesscontrol.whitelist_saved": "生物识别门禁设置已保存：%s 名玩家，%s 个队伍",
+  "screen.accesscontrol.biometric_title": "生物识别门禁配置",
   "screen.accesscontrol.whitelist_hint": "点击玩家添加或移除；[+] 表示已授权",
   "screen.accesscontrol.whitelist_count": "白名单：%s / 64 人",
   "screen.accesscontrol.player_input": "在线玩家名或完整 UUID",
@@ -43,5 +44,12 @@
   "screen.accesscontrol.teams_count": "已授权队伍：%s / 64",
   "screen.accesscontrol.team_input": "原版队伍内部名称",
   "screen.accesscontrol.invalid_team": "请先使用 /team 创建队伍，再选择或输入内部名称",
-  "screen.accesscontrol.teams_full": "最多允许 64 个队伍"
+  "screen.accesscontrol.teams_full": "最多允许 64 个队伍",
+  "screen.accesscontrol.rules_tab": "通行权限",
+  "screen.accesscontrol.no_clearance": "无需权限",
+  "screen.accesscontrol.clearance_label": "除白名单外，还需要的门禁卡权限：",
+  "screen.accesscontrol.clearance_none": "白名单内的人员空手验证即可通行",
+  "screen.accesscontrol.clearance_rule": "白名单内的人员还需手持 L%s 或更高级门禁卡",
+  "screen.accesscontrol.mask_bypass": "可被人皮面具绕过",
+  "screen.accesscontrol.mask_hint": "面具只能冒充身份，不能代替门禁卡"
 }

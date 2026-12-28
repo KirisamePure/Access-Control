@@ -38,7 +38,7 @@ public final class BiometricGameTests {
     }
     private void whitelist(TestContext context, BlockPos pos, ServerPlayerEntity player, String value) {
         player.setPosition(pos.toCenterPos());
-        BiometricNetworking.configure(player, new BiometricNetworking.SetWhitelist(pos, context.getWorld().getRegistryKey().getValue(), value));
+        BiometricNetworking.configure(player, new BiometricNetworking.SetWhitelist(pos, context.getWorld().getRegistryKey().getValue(), value, "", 0, true));
     }
     @GameTest public void allConfigurationRequiresCreativeAndOp(TestContext context) {
         var world = context.getWorld();
@@ -164,7 +164,7 @@ public final class BiometricGameTests {
             whitelist(context, pos, player, UUID.randomUUID() + "\ninvalid");
             check(context, reader(context, pos).players().size() == 1 && reader(context, pos).allows(id), "Malformed save partially changed whitelist");
             player.setPosition(pos.toCenterPos().add(100, 0, 0));
-            BiometricNetworking.configure(player, new BiometricNetworking.SetWhitelist(pos, world.getRegistryKey().getValue(), ""));
+            BiometricNetworking.configure(player, new BiometricNetworking.SetWhitelist(pos, world.getRegistryKey().getValue(), "", "", 0, true));
             check(context, reader(context, pos).allows(id), "Distant actor changed whitelist");
         } finally { world.getServer().getPlayerManager().removeFromOperators(profile); }
         context.complete();
@@ -222,6 +222,80 @@ public final class BiometricGameTests {
         check(context, context.getWorld().getBlockState(pos).get(ReaderBlock.STATUS) == 1, "Mask bypass lacks success feedback");
         context.complete();
     }
+    private void verdict(TestContext context, BlockPos pos, PlayerEntity player, int clearance, BiometricReaderBlock.Verdict expected, String message) {
+        check(context, BiometricReaderBlock.judge(reader(context, pos), clearance, player) == expected, message);
+    }
+    @GameTest public void clearanceRequiresIdentityAndCard(TestContext context) {
+        BlockPos pos = biometric(context);
+        var world = context.getWorld();
+        var player = context.createMockPlayer(GameMode.SURVIVAL);
+        player.setUuid(UUID.randomUUID());
+        world.setBlockState(pos, world.getBlockState(pos).with(BiometricReaderBlock.CLEARANCE, 3));
+        player.setStackInHand(Hand.MAIN_HAND, new ItemStack(AccessControl.CARDS.getLast()));
+        verdict(context, pos, player, 3, BiometricReaderBlock.Verdict.UNKNOWN_IDENTITY, "Card replaced the whitelist");
+        reader(context, pos).setPlayers(Map.of(player.getUuid(), "Allowed"));
+        for (Hand hand : Hand.values()) {
+            player.setStackInHand(Hand.MAIN_HAND, ItemStack.EMPTY);
+            player.setStackInHand(Hand.OFF_HAND, ItemStack.EMPTY);
+            verdict(context, pos, player, 3, BiometricReaderBlock.Verdict.NEEDS_CLEARANCE, "Passed without a card");
+            for (int level = 1; level <= 4; level++) {
+                player.setStackInHand(hand, new ItemStack(AccessControl.CARDS.get(level - 1)));
+                verdict(context, pos, player, 3, level >= 3 ? BiometricReaderBlock.Verdict.GRANTED
+                        : BiometricReaderBlock.Verdict.NEEDS_CLEARANCE, "Wrong result for L" + level + " in " + hand);
+            }
+        }
+        player.setStackInHand(Hand.OFF_HAND, ItemStack.EMPTY);
+        scan(context, pos, player);
+        check(context, world.getBlockState(pos).get(ReaderBlock.STATUS) == 2 && !world.getBlockState(pos).get(ReaderBlock.POWERED), "Missing card was not denied");
+        player.setStackInHand(Hand.MAIN_HAND, new ItemStack(AccessControl.CARDS.get(2)));
+        scan(context, pos, player);
+        check(context, world.getBlockState(pos).get(ReaderBlock.POWERED), "Whitelisted L3 holder got no power");
+        check(context, world.getBlockState(pos).get(BiometricReaderBlock.CLEARANCE) == 3, "Scanning reset the clearance");
+        context.complete();
+    }
+    @GameTest public void maskOptionAndClearanceAreIndependent(TestContext context) {
+        BlockPos pos = biometric(context);
+        var player = context.createMockPlayer(GameMode.SURVIVAL);
+        player.setUuid(UUID.randomUUID());
+        player.equipStack(EquipmentSlot.HEAD, new ItemStack(AccessControl.SILICONE_MASK));
+        verdict(context, pos, player, 0, BiometricReaderBlock.Verdict.GRANTED, "Masks must work by default");
+        verdict(context, pos, player, 2, BiometricReaderBlock.Verdict.NEEDS_CLEARANCE, "Mask replaced the access card");
+        player.setStackInHand(Hand.MAIN_HAND, new ItemStack(AccessControl.CARDS.get(1)));
+        verdict(context, pos, player, 2, BiometricReaderBlock.Verdict.GRANTED, "Masked card holder denied");
+        reader(context, pos).setMaskBypass(false);
+        verdict(context, pos, player, 2, BiometricReaderBlock.Verdict.UNKNOWN_IDENTITY, "Disabled mask still works");
+        reader(context, pos).setPlayers(Map.of(player.getUuid(), "Allowed"));
+        verdict(context, pos, player, 2, BiometricReaderBlock.Verdict.GRANTED, "Wearing a mask blocked a real identity");
+        var registries = context.getWorld().getRegistryManager();
+        var copy = new BiometricReaderBlockEntity(pos, context.getWorld().getBlockState(pos));
+        copy.read(NbtReadView.create(ErrorReporter.EMPTY, registries, reader(context, pos).createNbt(registries)));
+        check(context, !copy.maskBypass(), "Mask option lost during save/load");
+        copy.read(NbtReadView.create(ErrorReporter.EMPTY, registries, new NbtCompound()));
+        check(context, copy.maskBypass(), "Readers from older worlds stopped accepting masks");
+        context.complete();
+    }
+    @GameTest public void clearanceConfigurationIsValidated(TestContext context) {
+        BlockPos pos = biometric(context);
+        var world = context.getWorld();
+        var player = context.createMockCreativeServerPlayerInWorld();
+        player.changeGameMode(GameMode.CREATIVE);
+        player.setPosition(pos.toCenterPos());
+        var profile = new PlayerConfigEntry(player.getGameProfile());
+        var dimension = world.getRegistryKey().getValue();
+        world.getServer().getPlayerManager().addToOperators(profile, Optional.of(1), Optional.of(false));
+        try {
+            BiometricNetworking.configure(player, new BiometricNetworking.SetWhitelist(pos, dimension, player.getUuidAsString(), "", 4, false));
+            check(context, world.getBlockState(pos).get(BiometricReaderBlock.CLEARANCE) == 4, "Clearance not saved");
+            check(context, !reader(context, pos).maskBypass() && reader(context, pos).allows(player.getUuid()), "Settings not saved together");
+            for (int invalid : new int[]{-1, 5, 99})
+                BiometricNetworking.configure(player, new BiometricNetworking.SetWhitelist(pos, dimension, "", "", invalid, true));
+            player.changeGameMode(GameMode.SURVIVAL);
+            BiometricNetworking.configure(player, new BiometricNetworking.SetWhitelist(pos, dimension, "", "", 0, true));
+            check(context, world.getBlockState(pos).get(BiometricReaderBlock.CLEARANCE) == 4 && !reader(context, pos).maskBypass()
+                    && reader(context, pos).allows(player.getUuid()), "Rejected request changed settings");
+        } finally { world.getServer().getPlayerManager().removeFromOperators(profile); }
+        context.complete();
+    }
     @GameTest public void maskCanEquipThroughNormalItemUse(TestContext context) {
         var player = context.createMockPlayer(GameMode.SURVIVAL);
         var mask = new ItemStack(AccessControl.SILICONE_MASK);
@@ -242,12 +316,12 @@ public final class BiometricGameTests {
         String name = "bio_" + UUID.randomUUID().toString().substring(0, 8);
         var team = world.getScoreboard().addTeam(name);
         try {
-            BiometricNetworking.configure(player, new BiometricNetworking.SetWhitelist(pos, world.getRegistryKey().getValue(), player.getUuidAsString(), name));
+            BiometricNetworking.configure(player, new BiometricNetworking.SetWhitelist(pos, world.getRegistryKey().getValue(), player.getUuidAsString(), name, 0, true));
             check(context, reader(context, pos).teams().contains(name), "Real team save rejected");
-            BiometricNetworking.configure(player, new BiometricNetworking.SetWhitelist(pos, world.getRegistryKey().getValue(), "", "nonexistent_" + name));
+            BiometricNetworking.configure(player, new BiometricNetworking.SetWhitelist(pos, world.getRegistryKey().getValue(), "", "nonexistent_" + name, 0, true));
             check(context, reader(context, pos).allows(player.getUuid()) && reader(context, pos).teams().contains(name), "Unknown team partially changed lists");
             player.changeGameMode(GameMode.SURVIVAL);
-            BiometricNetworking.configure(player, new BiometricNetworking.SetWhitelist(pos, world.getRegistryKey().getValue(), "", ""));
+            BiometricNetworking.configure(player, new BiometricNetworking.SetWhitelist(pos, world.getRegistryKey().getValue(), "", "", 0, true));
             check(context, reader(context, pos).teams().contains(name), "Survival OP changed teams");
         } finally {
             world.getServer().getPlayerManager().removeFromOperators(profile);

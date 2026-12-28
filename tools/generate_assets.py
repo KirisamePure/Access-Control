@@ -461,28 +461,42 @@ def make_expansion():
 
 def make_biometrics():
     variants = {}
-    for status, color in enumerate(['#61e0d7', '#45f294', '#ff555e']):
-        name = 'biometric_s' + str(status)
-        im = Image.new('RGBA', (32, 32), '#12272d'); d = ImageDraw.Draw(im)
-        d.rectangle((0, 0, 31, 31), outline='#91bdc3', width=2)
-        d.rectangle((3, 3, 28, 25), fill='#081920', outline='#335d69')
-        # Original fingerprint motif; cyan idle, green accepted, red denied.
-        for radius in (5, 9, 13, 17):
-            d.arc((16-radius//2, 14-radius//2, 16+radius//2, 14+radius//2), 165, 375, fill=color, width=1)
-        d.line((9, 13, 9, 19), fill=color)
-        d.line((12, 13, 12, 22), fill=color)
-        d.line((15, 15, 15, 23), fill=color)
-        d.line((18, 14, 18, 20), fill=color)
-        d.line((21, 14, 21, 18), fill=color)
-        d.rectangle((5, 28, 26, 29), fill=color)
-        texture('block/' + name, im)
-        elem = box([4, 3, 13], [12, 13, 16], '#body', '#front')
-        elem['faces']['north']['uv'] = [0, 0, 16, 16]
-        model('block/' + name, {'parent': 'minecraft:block/block', 'ambientocclusion': False,
-            'textures': {'body': 'accesscontrol:block/reader_body', 'front': 'accesscontrol:block/' + name,
-                         'particle': 'accesscontrol:block/reader_body'}, 'elements': [elem]})
-        for facing, rotation in [('north', 0), ('east', 90), ('south', 180), ('west', 270)]:
-            variants[f'facing={facing},status={status}'] = {'model': 'accesscontrol:block/' + name, 'y': rotation}
+    for level in range(5):
+        for status, color in enumerate(['#61e0d7', '#45f294', '#ff555e']):
+            name = f'biometric_l{level}_s{status}' if level else f'biometric_s{status}'
+            im = Image.new('RGBA', (32, 32), '#12272d'); d = ImageDraw.Draw(im)
+            # Original fingerprint motif; cyan idle, green accepted, red denied.
+            if level:
+                # Card-required look: small sensor, level badge and card slot, trimmed in the card's color.
+                tint = COLORS[level - 1]
+                d.rectangle((0, 0, 31, 31), outline='#91bdc3', width=2)
+                d.rectangle((3, 3, 28, 18), fill='#081920', outline=tint)
+                for radius in (4, 8):
+                    d.arc((9-radius//2, 9-radius//2, 9+radius//2, 9+radius//2), 165, 375, fill=color, width=1)
+                for x, y0, y1 in [(5, 9, 13), (7, 9, 15), (9, 10, 16), (11, 9, 15), (13, 9, 13)]:
+                    d.line((x, y0, x, y1), fill=color)
+                d.text((15, 5), 'L' + str(level), fill=tint)
+                d.rectangle((5, 21, 26, 23), fill='#050d12')
+                d.line((6, 24, 25, 24), fill=tint)
+            else:
+                d.rectangle((0, 0, 31, 31), outline='#91bdc3', width=2)
+                d.rectangle((3, 3, 28, 25), fill='#081920', outline='#335d69')
+                for radius in (5, 9, 13, 17):
+                    d.arc((16-radius//2, 14-radius//2, 16+radius//2, 14+radius//2), 165, 375, fill=color, width=1)
+                d.line((9, 13, 9, 19), fill=color)
+                d.line((12, 13, 12, 22), fill=color)
+                d.line((15, 15, 15, 23), fill=color)
+                d.line((18, 14, 18, 20), fill=color)
+                d.line((21, 14, 21, 18), fill=color)
+            d.rectangle((5, 28, 26, 29), fill=color)
+            texture('block/' + name, im)
+            elem = box([4, 3, 13], [12, 13, 16], '#body', '#front')
+            elem['faces']['north']['uv'] = [0, 0, 16, 16]
+            model('block/' + name, {'parent': 'minecraft:block/block', 'ambientocclusion': False,
+                'textures': {'body': 'accesscontrol:block/reader_body', 'front': 'accesscontrol:block/' + name,
+                             'particle': 'accesscontrol:block/reader_body'}, 'elements': [elem]})
+            for facing, rotation in [('north', 0), ('east', 90), ('south', 180), ('west', 270)]:
+                variants[f'clearance={level},facing={facing},status={status}'] = {'model': 'accesscontrol:block/' + name, 'y': rotation}
     write_json(ASSETS / 'blockstates/biometric_reader.json', {'variants': variants})
     model('block/biometric_reader', {'parent': 'accesscontrol:block/biometric_s0',
         'display': {'gui': {'rotation': [25, 225, 0], 'translation': [0, 0, 0], 'scale': [1.4, 1.4, 1.4]}}})
@@ -503,9 +517,10 @@ def make_biometrics():
         'message.accesscontrol.config_rejected': '配置失败：请靠近门禁，并确认处于创造模式且拥有 OP 权限',
         'message.accesscontrol.empty_hands': '请腾空双手，再右键进行生物识别',
         'message.accesscontrol.bio_granted': '身份识别通过 · 欢迎通行',
-        'message.accesscontrol.bio_denied': '权限不足 · 身份未获授权',
+        'message.accesscontrol.bio_denied': '验证未通过 · 您无权通行',
+        'message.accesscontrol.bio_clearance': '身份已确认 · 需要 L%s 权限，请手持相应门禁卡',
         'message.accesscontrol.whitelist_saved': '生物识别白名单已保存，共 %s 人',
-        'screen.accesscontrol.biometric_title': '生物识别 · 玩家白名单',
+        'screen.accesscontrol.biometric_title': '生物识别门禁配置',
         'screen.accesscontrol.whitelist_hint': '点击玩家添加或移除；[+] 表示已授权',
         'screen.accesscontrol.whitelist_count': '白名单：%s / 64 人',
         'screen.accesscontrol.player_input': '在线玩家名或完整 UUID',
@@ -517,8 +532,9 @@ def make_biometrics():
         'Biometric Reader',
         'Configuration rejected: stay nearby and use creative mode with OP permission',
         'Empty both hands to use biometric identification', 'Identity verified · Access granted',
-        'Access denied · Identity not authorized', 'Biometric whitelist saved: %s player(s)',
-        'Biometric Reader Whitelist', 'Click a player to toggle; [+] means allowed', 'Allowed: %s / 64',
+        'Verification failed · You are not allowed through',
+        'Identity confirmed · L%s clearance required, hold a matching access card', 'Biometric whitelist saved: %s player(s)',
+        'Biometric Reader Configuration', 'Click a player to toggle; [+] means allowed', 'Allowed: %s / 64',
         'Online name or full UUID', 'Add', 'Select an online player or enter a full UUID', 'Maximum 64 allowed players']))
     for lang, additions in [('zh_cn', zh), ('en_us', en)]:
         path = ASSETS / f'lang/{lang}.json'; data = json.loads(path.read_text()); data.update(additions); write_json(path, data)
@@ -550,17 +566,27 @@ def make_teams_and_mask():
             'W': 'minecraft:white_dye', 'P': 'minecraft:paper'}, 'result': {'id': 'accesscontrol:silicone_mask', 'count': 1}})
     zh = {
         'item.accesscontrol.silicone_mask': '硅胶人皮面具',
-        'message.accesscontrol.whitelist_saved': '生物识别白名单已保存：%s 名玩家，%s 个队伍',
+        'message.accesscontrol.whitelist_saved': '生物识别门禁设置已保存：%s 名玩家，%s 个队伍',
         'screen.accesscontrol.players_tab': '玩家白名单',
         'screen.accesscontrol.teams_tab': '队伍白名单',
         'screen.accesscontrol.teams_count': '已授权队伍：%s / 64',
         'screen.accesscontrol.team_input': '原版队伍内部名称',
         'screen.accesscontrol.invalid_team': '请先使用 /team 创建队伍，再选择或输入内部名称',
         'screen.accesscontrol.teams_full': '最多允许 64 个队伍',
+        'screen.accesscontrol.rules_tab': '通行权限',
+        'screen.accesscontrol.no_clearance': '无需权限',
+        'screen.accesscontrol.clearance_label': '除白名单外，还需要的门禁卡权限：',
+        'screen.accesscontrol.clearance_none': '白名单内的人员空手验证即可通行',
+        'screen.accesscontrol.clearance_rule': '白名单内的人员还需手持 L%s 或更高级门禁卡',
+        'screen.accesscontrol.mask_bypass': '可被人皮面具绕过',
+        'screen.accesscontrol.mask_hint': '面具只能冒充身份，不能代替门禁卡',
     }
-    en = dict(zip(zh, ['Silicone Skin Mask', 'Biometric whitelist saved: %s player(s), %s team(s)',
+    en = dict(zip(zh, ['Silicone Skin Mask', 'Biometric reader saved: %s player(s), %s team(s)',
         'Players', 'Teams', 'Allowed teams: %s / 64',
-        'Vanilla team internal name', 'Create a vanilla team first; use its internal name', 'Maximum 64 allowed teams']))
+        'Vanilla team internal name', 'Create a vanilla team first; use its internal name', 'Maximum 64 allowed teams',
+        'Clearance', 'None', 'Card clearance required besides the whitelist:', 'Whitelisted people pass with empty hands',
+        'Whitelisted people must also hold an L%s+ card', 'Can be fooled by a skin mask',
+        'A mask fakes identity only, never an access card']))
     for lang, additions in [('zh_cn',zh),('en_us',en)]:
         path=ASSETS/f'lang/{lang}.json'; data=json.loads(path.read_text()); data.update(additions); write_json(path,data)
 

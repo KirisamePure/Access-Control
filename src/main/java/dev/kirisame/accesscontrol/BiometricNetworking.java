@@ -3,6 +3,7 @@ package dev.kirisame.accesscontrol;
 import java.util.*;
 import java.util.stream.Collectors;
 import net.fabricmc.fabric.api.networking.v1.*;
+import net.minecraft.block.Block;
 import net.minecraft.network.RegistryByteBuf;
 import net.minecraft.network.codec.*;
 import net.minecraft.network.packet.CustomPayload;
@@ -13,22 +14,25 @@ import net.minecraft.util.math.BlockPos;
 
 public final class BiometricNetworking {
     private BiometricNetworking() { }
-    public record OpenConfig(BlockPos pos, Identifier dimension, String whitelist, String online, String teams, String availableTeams) implements CustomPayload {
+    public record OpenConfig(BlockPos pos, Identifier dimension, String whitelist, String online, String teams, String availableTeams,
+            int clearance, boolean maskBypass) implements CustomPayload {
         public static final Id<OpenConfig> ID = new Id<>(AccessControl.id("open_biometric"));
         public static final PacketCodec<RegistryByteBuf, OpenConfig> CODEC = PacketCodec.tuple(
                 BlockPos.PACKET_CODEC, OpenConfig::pos, Identifier.PACKET_CODEC, OpenConfig::dimension,
                 PacketCodecs.string(8192), OpenConfig::whitelist, PacketCodecs.string(16384), OpenConfig::online,
                 PacketCodecs.string(BiometricWhitelist.MAX_TEAM_INPUT), OpenConfig::teams,
-                PacketCodecs.string(16384), OpenConfig::availableTeams, OpenConfig::new);
+                PacketCodecs.string(16384), OpenConfig::availableTeams,
+                PacketCodecs.VAR_INT, OpenConfig::clearance, PacketCodecs.BOOLEAN, OpenConfig::maskBypass, OpenConfig::new);
         @Override public Id<? extends CustomPayload> getId() { return ID; }
     }
-    public record SetWhitelist(BlockPos pos, Identifier dimension, String members, String teams) implements CustomPayload {
-        public SetWhitelist(BlockPos pos, Identifier dimension, String members) { this(pos, dimension, members, ""); }
+    public record SetWhitelist(BlockPos pos, Identifier dimension, String members, String teams,
+            int clearance, boolean maskBypass) implements CustomPayload {
         public static final Id<SetWhitelist> ID = new Id<>(AccessControl.id("set_biometric_whitelist"));
         public static final PacketCodec<RegistryByteBuf, SetWhitelist> CODEC = PacketCodec.tuple(
                 BlockPos.PACKET_CODEC, SetWhitelist::pos, Identifier.PACKET_CODEC, SetWhitelist::dimension,
                 PacketCodecs.string(BiometricWhitelist.MAX_INPUT), SetWhitelist::members,
-                PacketCodecs.string(BiometricWhitelist.MAX_TEAM_INPUT), SetWhitelist::teams, SetWhitelist::new);
+                PacketCodecs.string(BiometricWhitelist.MAX_TEAM_INPUT), SetWhitelist::teams,
+                PacketCodecs.VAR_INT, SetWhitelist::clearance, PacketCodecs.BOOLEAN, SetWhitelist::maskBypass, SetWhitelist::new);
         @Override public Id<? extends CustomPayload> getId() { return ID; }
     }
     public static void register() {
@@ -51,13 +55,15 @@ public final class BiometricNetworking {
                 .limit(128).forEach(p -> online.put(p.getUuid(), p.getGameProfile().name()));
         String available = world.getScoreboard().getTeamNames().stream().sorted().limit(128).collect(Collectors.joining("\n"));
         ServerPlayNetworking.send(player, new OpenConfig(pos, world.getRegistryKey().getValue(), encodeProfiles(reader.players()),
-                encodeProfiles(online), String.join("\n", reader.teams()), available));
+                encodeProfiles(online), String.join("\n", reader.teams()), available,
+                world.getBlockState(pos).get(BiometricReaderBlock.CLEARANCE), reader.maskBypass()));
     }
     static void configure(ServerPlayerEntity player, SetWhitelist payload) {
         if (!accessible(player, payload.pos(), payload.dimension())) { reject(player); return; }
         var world = player.getEntityWorld();
         if (!(world.getBlockEntity(payload.pos()) instanceof BiometricReaderBlockEntity reader)
-                || !world.getBlockState(payload.pos()).isOf(AccessControl.BIOMETRIC_READER)) { reject(player); return; }
+                || !world.getBlockState(payload.pos()).isOf(AccessControl.BIOMETRIC_READER)
+                || payload.clearance() != 0 && !AccessRules.validLevel(payload.clearance())) { reject(player); return; }
         final Set<UUID> ids;
         final Set<String> teams;
         try {
@@ -77,6 +83,9 @@ public final class BiometricNetworking {
         }
         reader.setPlayers(entries);
         reader.setTeams(teams);
+        reader.setMaskBypass(payload.maskBypass());
+        world.setBlockState(payload.pos(), world.getBlockState(payload.pos())
+                .with(BiometricReaderBlock.CLEARANCE, payload.clearance()), Block.NOTIFY_ALL);
         player.sendMessage(Text.translatable("message.accesscontrol.whitelist_saved", entries.size(), teams.size()).formatted(Formatting.GREEN), true);
     }
     private static void reject(ServerPlayerEntity player) {

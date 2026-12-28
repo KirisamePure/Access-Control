@@ -13,11 +13,17 @@ public final class BiometricReaderBlockEntity extends ReaderBlockEntity {
     private static final Codec<Map<String, String>> CODEC = Codec.unboundedMap(Codec.STRING, Codec.STRING);
     private final Map<UUID, String> players = new LinkedHashMap<>();
     private final Set<String> teams = new LinkedHashSet<>();
+    private boolean maskBypass = true;
     public BiometricReaderBlockEntity(BlockPos pos, BlockState state) { super(AccessControl.BIOMETRIC_ENTITY, pos, state); }
     public boolean allows(UUID player) { return players.containsKey(player); }
     public boolean allows(PlayerEntity player) {
         var team = player.getScoreboardTeam();
         return allows(player.getUuid()) || team != null && teams.contains(team.getName());
+    }
+    public boolean maskBypass() { return maskBypass; }
+    public void setMaskBypass(boolean allowed) {
+        maskBypass = allowed;
+        markDirty();
     }
     public Set<String> teams() { return Collections.unmodifiableSet(teams); }
     public void setTeams(Set<String> names) {
@@ -38,6 +44,8 @@ public final class BiometricReaderBlockEntity extends ReaderBlockEntity {
         super.readData(view);
         players.clear();
         teams.clear();
+        // Readers saved before this option existed keep accepting masks.
+        maskBypass = view.getBoolean("mask_bypass", true);
         view.read("allowed_teams", Codec.STRING.listOf()).orElse(List.of()).stream()
                 .filter(BiometricWhitelist::validTeamName).limit(BiometricWhitelist.MAX_TEAMS).forEach(teams::add);
         view.read("allowed_players", CODEC).orElse(Map.of()).forEach((uuid, name) -> {
@@ -48,6 +56,7 @@ public final class BiometricReaderBlockEntity extends ReaderBlockEntity {
     }
     @Override protected void writeData(WriteView view) {
         super.writeData(view);
+        view.putBoolean("mask_bypass", maskBypass);
         Map<String, String> entries = new LinkedHashMap<>();
         players.forEach((uuid, name) -> entries.put(uuid.toString(), name));
         view.put("allowed_players", CODEC, entries);

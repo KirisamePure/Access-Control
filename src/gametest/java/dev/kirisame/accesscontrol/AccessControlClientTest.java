@@ -353,6 +353,60 @@ public final class AccessControlClientTest implements FabricClientGameTest {
                 if (client.world.getBlockState(biometric).get(ReaderBlock.POWERED))
                     throw new AssertionError("Mask bypass remained after removing head equipment");
             });
+
+            // Clearance tab: level choice and mask option round-trip, and the scanner changes its look.
+            server.runCommand("gamemode creative @a");
+            context.waitTicks(25);
+            context.getInput().holdKey(options -> options.sneakKey);
+            context.waitTick();
+            context.getInput().pressKey(options -> options.useKey);
+            context.getInput().releaseKey(options -> options.sneakKey);
+            context.waitForScreen(BiometricConfigScreen.class);
+            context.clickScreenButton("screen.accesscontrol.rules_tab");
+            context.clickScreenButton("L3");
+            // The test API only finds plain buttons, so click the checkbox with the real cursor.
+            double[] cursor = context.computeOnClient(client -> {
+                for (var widget : client.currentScreen.children())
+                    if (widget instanceof net.minecraft.client.gui.widget.CheckboxWidget box) {
+                        double scale = client.getWindow().getScaleFactor();
+                        return new double[]{(box.getX() + 8) * scale, (box.getY() + 8) * scale};
+                    }
+                throw new AssertionError("Mask checkbox missing");
+            });
+            context.getInput().setCursorPos(cursor[0], cursor[1]);
+            context.getInput().pressMouse(0);
+            context.runOnClient(client -> client.getLanguageManager().setLanguage("zh_cn"));
+            context.runOnClient(client -> client.reloadResources());
+            context.waitTicks(100);
+            context.waitFor(client -> client.getOverlay() == null);
+            context.takeScreenshot("biometric_clearance_config");
+            context.clickScreenButton("screen.accesscontrol.save");
+            context.waitFor(client -> client.world.getBlockState(biometric).get(BiometricReaderBlock.CLEARANCE) == 3);
+            server.runOnServer(s -> {
+                var world = s.getOverworld();
+                var entity = (BiometricReaderBlockEntity) world.getBlockEntity(biometric);
+                if (entity.maskBypass()) throw new AssertionError("Mask checkbox was not saved");
+                entity.setPlayers(java.util.Map.of(s.getPlayerManager().getPlayerList().getFirst().getUuid(), "tester"));
+            });
+            context.waitTicks(5);
+            context.getInput().pressKey(options -> options.useKey);
+            context.waitFor(client -> client.world.getBlockState(biometric).get(ReaderBlock.STATUS) == 2);
+            context.runOnClient(client -> client.inGameHud.getChatHud().clear(false));
+            context.takeScreenshot("biometric_clearance_denied");
+            server.runOnServer(s -> {
+                var world = s.getOverworld();
+                for (int level = 0; level <= 4; level++) {
+                    BlockPos pos = new BlockPos(8 + level, 94, 1);
+                    world.setBlockState(pos.north(), Blocks.IRON_BLOCK.getDefaultState());
+                    world.setBlockState(pos, AccessControl.BIOMETRIC_READER.getDefaultState()
+                            .with(ReaderBlock.FACING, Direction.SOUTH).with(BiometricReaderBlock.CLEARANCE, level));
+                }
+            });
+            server.runCommand("setblock 10 92 3 minecraft:barrier");
+            server.runCommand("tp @a 10.5 93 3.5 180 0");
+            context.waitTicks(10);
+            context.runOnClient(client -> client.inGameHud.getChatHud().clear(false));
+            context.takeScreenshot("biometric_clearance_levels");
         }
     }
 }

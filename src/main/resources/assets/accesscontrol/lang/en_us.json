@@ -28,9 +28,10 @@
   "block.accesscontrol.biometric_reader": "Biometric Reader",
   "message.accesscontrol.empty_hands": "Empty both hands to use biometric identification",
   "message.accesscontrol.bio_granted": "Identity verified · Access granted",
-  "message.accesscontrol.bio_denied": "Access denied · Identity not authorized",
-  "message.accesscontrol.whitelist_saved": "Biometric whitelist saved: %s player(s), %s team(s)",
-  "screen.accesscontrol.biometric_title": "Biometric Reader Whitelist",
+  "message.accesscontrol.bio_denied": "Verification failed · You are not allowed through",
+  "message.accesscontrol.bio_clearance": "Identity confirmed · L%s clearance required, hold a matching access card",
+  "message.accesscontrol.whitelist_saved": "Biometric reader saved: %s player(s), %s team(s)",
+  "screen.accesscontrol.biometric_title": "Biometric Reader Configuration",
   "screen.accesscontrol.whitelist_hint": "Click a player to toggle; [+] means allowed",
   "screen.accesscontrol.whitelist_count": "Allowed: %s / 64",
   "screen.accesscontrol.player_input": "Online name or full UUID",
@@ -43,5 +44,12 @@
   "screen.accesscontrol.teams_count": "Allowed teams: %s / 64",
   "screen.accesscontrol.team_input": "Vanilla team internal name",
   "screen.accesscontrol.invalid_team": "Create a vanilla team first; use its internal name",
-  "screen.accesscontrol.teams_full": "Maximum 64 allowed teams"
+  "screen.accesscontrol.teams_full": "Maximum 64 allowed teams",
+  "screen.accesscontrol.rules_tab": "Clearance",
+  "screen.accesscontrol.no_clearance": "None",
+  "screen.accesscontrol.clearance_label": "Card clearance required besides the whitelist:",
+  "screen.accesscontrol.clearance_none": "Whitelisted people pass with empty hands",
+  "screen.accesscontrol.clearance_rule": "Whitelisted people must also hold an L%s+ card",
+  "screen.accesscontrol.mask_bypass": "Can be fooled by a skin mask",
+  "screen.accesscontrol.mask_hint": "A mask fakes identity only, never an access card"
 }

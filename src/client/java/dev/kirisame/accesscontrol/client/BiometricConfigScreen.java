@@ -18,7 +18,12 @@ public final class BiometricConfigScreen extends Screen {
     private final Set<String> selectedTeams = new LinkedHashSet<>();
     private final Set<String> teamCandidates = new LinkedHashSet<>();
     private final String[] rowTeams = new String[PAGE_SIZE];
-    private boolean teamTab;
+    private enum Tab { PLAYERS, TEAMS, RULES }
+    private Tab tab = Tab.PLAYERS;
+    private int clearance;
+    private boolean maskBypass;
+    private final ButtonWidget[] clearances = new ButtonWidget[5];
+    private CheckboxWidget maskBox;
     private final ButtonWidget[] rows = new ButtonWidget[PAGE_SIZE];
     private final UUID[] rowIds = new UUID[PAGE_SIZE];
     private TextFieldWidget input;
@@ -26,6 +31,8 @@ public final class BiometricConfigScreen extends Screen {
     private ButtonWidget next;
     private ButtonWidget playersTab;
     private ButtonWidget teamsTab;
+    private ButtonWidget rulesTab;
+    private ButtonWidget add;
     private int page;
     private Text error = Text.empty();
 
@@ -38,19 +45,31 @@ public final class BiometricConfigScreen extends Screen {
         candidates.putAll(online);
         selectedTeams.addAll(BiometricWhitelist.parseTeams(config.teams()));
         teamCandidates.addAll(selectedTeams);
+        clearance = config.clearance();
+        maskBypass = config.maskBypass();
         config.availableTeams().lines().filter(name -> !name.isBlank()).forEach(teamCandidates::add);
     }
     @Override protected void init() {
         int left = width / 2 - 155, top = height / 2 - 117;
-        playersTab = addDrawableChild(ButtonWidget.builder(Text.translatable("screen.accesscontrol.players_tab"), b -> switchTab(false))
-                .dimensions(left + 12, top + 25, 139, 20).build());
-        teamsTab = addDrawableChild(ButtonWidget.builder(Text.translatable("screen.accesscontrol.teams_tab"), b -> switchTab(true))
-                .dimensions(left + 159, top + 25, 139, 20).build());
+        playersTab = addDrawableChild(ButtonWidget.builder(Text.translatable("screen.accesscontrol.players_tab"), b -> switchTab(Tab.PLAYERS))
+                .dimensions(left + 12, top + 25, 92, 20).build());
+        teamsTab = addDrawableChild(ButtonWidget.builder(Text.translatable("screen.accesscontrol.teams_tab"), b -> switchTab(Tab.TEAMS))
+                .dimensions(left + 109, top + 25, 92, 20).build());
+        rulesTab = addDrawableChild(ButtonWidget.builder(Text.translatable("screen.accesscontrol.rules_tab"), b -> switchTab(Tab.RULES))
+                .dimensions(left + 206, top + 25, 92, 20).build());
+        for (int i = 0; i < clearances.length; i++) {
+            int level = i;
+            clearances[i] = addDrawableChild(ButtonWidget.builder(
+                    level == 0 ? Text.translatable("screen.accesscontrol.no_clearance") : Text.literal("L" + level),
+                    b -> { clearance = level; refresh(); }).dimensions(left + 12 + i * 58, top + 72, 54, 20).build());
+        }
+        maskBox = addDrawableChild(CheckboxWidget.builder(Text.translatable("screen.accesscontrol.mask_bypass"), textRenderer)
+                .pos(left + 12, top + 132).checked(maskBypass).callback((box, checked) -> maskBypass = checked).build());
         for (int i = 0; i < PAGE_SIZE; i++) {
             int index = i;
             rows[i] = addDrawableChild(ButtonWidget.builder(Text.empty(), button -> {
                 error = Text.empty();
-                if (teamTab) {
+                if (tab == Tab.TEAMS) {
                     String name = rowTeams[index];
                     if (selectedTeams.contains(name)) selectedTeams.remove(name);
                     else if (selectedTeams.size() < BiometricWhitelist.MAX_TEAMS) selectedTeams.add(name);
@@ -72,11 +91,12 @@ public final class BiometricConfigScreen extends Screen {
                 Text.translatable("screen.accesscontrol.player_input")));
         input.setMaxLength(36);
         input.setPlaceholder(Text.translatable("screen.accesscontrol.player_input"));
-        addDrawableChild(ButtonWidget.builder(Text.translatable("screen.accesscontrol.add"), button -> addInput())
+        add = addDrawableChild(ButtonWidget.builder(Text.translatable("screen.accesscontrol.add"), button -> addInput())
                 .dimensions(left + 238, top + 177, 60, 20).build());
         addDrawableChild(ButtonWidget.builder(Text.translatable("screen.accesscontrol.save"), button -> {
             ClientPlayNetworking.send(new BiometricNetworking.SetWhitelist(config.pos(), config.dimension(),
-                    selected.stream().map(UUID::toString).collect(Collectors.joining("\n")), String.join("\n", selectedTeams)));
+                    selected.stream().map(UUID::toString).collect(Collectors.joining("\n")), String.join("\n", selectedTeams),
+                    clearance, maskBypass));
             close();
         }).dimensions(left + 12, top + 202, 139, 20).build());
         addDrawableChild(ButtonWidget.builder(Text.translatable("gui.cancel"), button -> close())
@@ -85,7 +105,7 @@ public final class BiometricConfigScreen extends Screen {
     }
     private void addInput() {
         String value = input.getText().trim();
-        if (teamTab) {
+        if (tab == Tab.TEAMS) {
             if (!teamCandidates.contains(value)) { error = Text.translatable("screen.accesscontrol.invalid_team"); return; }
             if (selectedTeams.size() >= BiometricWhitelist.MAX_TEAMS && !selectedTeams.contains(value)) {
                 error = Text.translatable("screen.accesscontrol.teams_full"); return;
@@ -118,25 +138,33 @@ public final class BiometricConfigScreen extends Screen {
         page = new ArrayList<>(candidates.keySet()).indexOf(id) / PAGE_SIZE;
         refresh();
     }
-    private void switchTab(boolean teams) {
-        teamTab = teams;
+    private void switchTab(Tab next) {
+        tab = next;
         page = 0;
         error = Text.empty();
         input.setText("");
         refresh();
     }
     private void refresh() {
+        boolean teamTab = tab == Tab.TEAMS, lists = tab != Tab.RULES;
         var entries = new ArrayList<>(candidates.entrySet());
         var names = new ArrayList<>(teamCandidates);
         int count = teamTab ? names.size() : entries.size();
         page = Math.max(0, Math.min(page, Math.max(0, (count - 1) / PAGE_SIZE)));
-        playersTab.active = teamTab;
-        teamsTab.active = !teamTab;
+        playersTab.active = tab != Tab.PLAYERS;
+        teamsTab.active = tab != Tab.TEAMS;
+        rulesTab.active = tab != Tab.RULES;
+        input.visible = add.visible = previous.visible = next.visible = lists;
+        maskBox.visible = !lists;
+        for (int i = 0; i < clearances.length; i++) {
+            clearances[i].visible = !lists;
+            clearances[i].active = clearance != i;
+        }
         input.setMaxLength(teamTab ? 64 : 36);
         input.setPlaceholder(Text.translatable(teamTab ? "screen.accesscontrol.team_input" : "screen.accesscontrol.player_input"));
         for (int i = 0; i < PAGE_SIZE; i++) {
             int index = page * PAGE_SIZE + i;
-            rows[i].visible = index < count;
+            rows[i].visible = lists && index < count;
             if (rows[i].visible) {
                 if (teamTab) {
                     String name = names.get(index);
@@ -157,6 +185,15 @@ public final class BiometricConfigScreen extends Screen {
         context.fill(left - 2, top - 2, left + 312, top + 234, 0xFF59E0CA);
         context.fill(left, top, left + 310, top + 232, 0xFF111C27);
         context.drawCenteredTextWithShadow(textRenderer, title, width / 2, top + 9, 0xFFE5F7FF);
+        if (tab == Tab.RULES) {
+            context.drawTextWithShadow(textRenderer, Text.translatable("screen.accesscontrol.clearance_label"), left + 12, top + 57, 0xFFA9C0CE);
+            context.drawTextWithShadow(textRenderer, clearance == 0 ? Text.translatable("screen.accesscontrol.clearance_none")
+                    : Text.translatable("screen.accesscontrol.clearance_rule", clearance), left + 12, top + 99, 0xFF67E2CD);
+            context.drawTextWithShadow(textRenderer, Text.translatable("screen.accesscontrol.mask_hint"), left + 12, top + 155, 0xFFA9C0CE);
+            super.render(context, mouseX, mouseY, delta);
+            return;
+        }
+        boolean teamTab = tab == Tab.TEAMS;
         context.drawCenteredTextWithShadow(textRenderer, Text.translatable(teamTab ? "screen.accesscontrol.teams_count" : "screen.accesscontrol.whitelist_count",
                 teamTab ? selectedTeams.size() : selected.size()), width / 2, top + 48, 0xFF67E2CD);
         context.drawCenteredTextWithShadow(textRenderer, error.getString().isEmpty() ? Text.literal((page + 1) + " / "
