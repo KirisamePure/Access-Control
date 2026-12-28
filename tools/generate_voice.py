@@ -18,10 +18,10 @@ from kokoro_onnx import Kokoro
 from parselmouth.praat import call
 
 SOUNDS = Path(__file__).resolve().parents[1] / 'src/main/resources/assets/accesscontrol/sounds'
-# Leading pause keeps clear of the reader's beep; two very short echoes give a light machine tone.
+# Leading pause keeps clear of the reader's beep; two very short echoes give the machine tone.
 EFFECTS = ('silenceremove=start_periods=1:start_threshold=-45dB,adelay=220,aresample=44100,highpass=f=130,'
            'equalizer=f=250:t=q:w=0.8:g=-3,equalizer=f=3000:t=q:w=0.8:g=7,treble=g=4:f=6000,'
-           'aecho=0.9:0.9:7|13:0.28|0.16,loudnorm=I=-15:TP=-1.5:LRA=7,aresample=44100')
+           'aecho=0.9:0.9:7|13:0.45|0.28,loudnorm=I=-15:TP=-1.5:LRA=7,aresample=44100')
 
 
 def raise_mission(sound):
