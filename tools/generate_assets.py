@@ -1,6 +1,6 @@
-"""Rebuild original pixel-art assets and synthesized sounds (Pillow + ffmpeg).
+"""Rebuild original pixel-art assets and synthesized sounds (Pillow, praat-parselmouth + ffmpeg).
 
-Generated assets are committed; players and Java builds need neither dependency.
+Generated assets are committed; players and Java builds need none of these.
 """
 from pathlib import Path
 import json
@@ -279,12 +279,28 @@ def make_sounds():
             with wave.open(str(wav), 'wb') as f:
                 f.setnchannels(1); f.setsampwidth(2); f.setframerate(rate); f.writeframes(b''.join(samples))
             subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', str(wav), '-c:a', 'libvorbis', '-q:a', '5', str(target)], check=True)
-    # Synthetic female voice: ffmpeg's flite filter (CMU "slt"), with a metallic comb.
-    effects = ('aresample=44100,rubberband=pitch=1.06,highpass=f=180,lowpass=f=6500,aecho=0.8:0.75:9|17:0.45|0.25,'
-               'acompressor=threshold=0.1:ratio=4:makeup=2,loudnorm=I=-15:TP=-1.5:LRA=7,aresample=44100')
-    for name, line in [('voice_welcome', 'Welcome.'), ('voice_denied', 'Permission denied.')]:
-        subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'lavfi', '-i', f"flite=text='{line}':voice=slt", '-af', effects,
-            '-ac', '1', '-c:a', 'libvorbis', '-q:a', '5', str(ASSETS / 'sounds' / (name + '.ogg'))], check=True)
+    # Synthetic female voice: ffmpeg's flite filter (CMU "slt"). Its own melody is
+    # nearly flat, so Praat redraws the pitch (seconds, Hz) to fall like a real greeting;
+    # one faint short echo keeps a light machine character.
+    import parselmouth
+    from parselmouth.praat import call
+    effects = ('aresample=44100,highpass=f=150,lowpass=f=7500,aecho=0.9:0.9:11:0.16,'
+               'acompressor=threshold=0.125:ratio=3:makeup=1.5,loudnorm=I=-15:TP=-1.5:LRA=7,aresample=44100')
+    for name, line, melody in [
+            ('voice_welcome', 'Welcome.', [(.22, 225), (.36, 250), (.50, 215), (.65, 175), (.80, 150)]),
+            ('voice_denied', 'Permission denied.', [(.22, 205), (.40, 240), (.60, 205), (.85, 200), (1.0, 225), (1.2, 180), (1.42, 148)])]:
+        with tempfile.TemporaryDirectory() as temp:
+            raw, tuned = str(Path(temp) / 'raw.wav'), str(Path(temp) / 'tuned.wav')
+            subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'lavfi', '-i', f"flite=text='{line}':voice=slt", '-ac', '1', raw], check=True)
+            speech = parselmouth.Sound(raw)
+            manipulation = call(speech, 'To Manipulation', .01, 100, 400)
+            pitch = call(manipulation, 'Extract pitch tier')
+            call(pitch, 'Remove points between', 0, speech.duration)
+            for time, hertz in melody: call(pitch, 'Add point', time, hertz)
+            call([pitch, manipulation], 'Replace pitch tier')
+            call(manipulation, 'Get resynthesis (overlap-add)').save(tuned, 'WAV')
+            subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', tuned, '-af', effects, '-ac', '1',
+                '-c:a', 'libvorbis', '-q:a', '5', str(ASSETS / 'sounds' / (name + '.ogg'))], check=True)
     write_json(ASSETS / 'sounds.json', {name: {'subtitle': 'subtitles.accesscontrol.' + name,
         'sounds': ['accesscontrol:' + name]} for name in ['reader_granted', 'reader_denied', 'voice_welcome', 'voice_denied', 'pneumatic_open', 'pneumatic_close']})
 
