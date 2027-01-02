@@ -154,26 +154,30 @@ def door_texture(name, tech, window):
     texture('item/' + name, icon)
 
 
-def make_doors():
+def hinged_door(name):
     # Vanilla rotations, hinges and open models are mirrored here without importing assets.
     rotations = {'east': 0, 'south': 90, 'west': 180, 'north': 270}
+    variants = {}
+    for half, part in [('lower', 'bottom'), ('upper', 'top')]:
+        for hinge in ['left', 'right']:
+            for opened in [False, True]:
+                suffix = f'{part}_{hinge}' + ('_open' if opened else '')
+                model('block/' + name + '_' + suffix, {'parent': 'minecraft:block/door_' + suffix,
+                    'textures': {'top': f'accesscontrol:block/{name}_top', 'bottom': f'accesscontrol:block/{name}_bottom'}})
+                for facing, rot in rotations.items():
+                    y = (rot + (90 if hinge == 'left' else 270)) % 360 if opened else rot
+                    variants[f'facing={facing},half={half},hinge={hinge},open={str(opened).lower()}'] = {
+                        'model': f'accesscontrol:block/{name}_{suffix}', 'y': y}
+    write_json(ASSETS / 'blockstates' / (name + '.json'), {'variants': variants})
+    model('item/' + name, {'parent': 'minecraft:item/generated', 'textures': {'layer0': 'accesscontrol:item/' + name}})
+    item(name)
+
+
+def make_doors():
     for name, tech, window in [('sealed_iron_door', False, False), ('windowed_iron_door', False, True),
             ('sliding_tech_door', True, False), ('windowed_sliding_tech_door', True, True)]:
         door_texture(name, tech, window)
-        variants = {}
-        for half, part in [('lower', 'bottom'), ('upper', 'top')]:
-            for hinge in ['left', 'right']:
-                for opened in [False, True]:
-                    suffix = f'{part}_{hinge}' + ('_open' if opened else '')
-                    model('block/' + name + '_' + suffix, {'parent': 'minecraft:block/door_' + suffix,
-                        'textures': {'top': f'accesscontrol:block/{name}_top', 'bottom': f'accesscontrol:block/{name}_bottom'}})
-                    for facing, rot in rotations.items():
-                        y = (rot + (90 if hinge == 'left' else 270)) % 360 if opened else rot
-                        variants[f'facing={facing},half={half},hinge={hinge},open={str(opened).lower()}'] = {
-                            'model': f'accesscontrol:block/{name}_{suffix}', 'y': y}
-        write_json(ASSETS / 'blockstates' / (name + '.json'), {'variants': variants})
-        model('item/' + name, {'parent': 'minecraft:item/generated', 'textures': {'layer0': 'accesscontrol:item/' + name}})
-        item(name)
+        hinged_door(name)
         if tech:
             panel = 'tech_window_panel' if window else 'tech_panel'
             pv = {}
@@ -613,6 +617,112 @@ def make_teams_and_mask():
         path=ASSETS/f'lang/{lang}.json'; data=json.loads(path.read_text()); data.update(additions); write_json(path,data)
 
 
+def make_hotel():
+    # Plain leaves with one brass inlay, a fluted strip and a tall pull bar. Columns 0-5 also
+    # texture the door's narrow edges, so they stay free of detail.
+    for name, base, groove, light, brass, shine, shadow in [
+            ('ivory_hotel_door', (233, 228, 219), (211, 204, 193), (244, 241, 235), '#c6a268', '#ecd3a0', '#a99d8b'),
+            ('walnut_hotel_door', (58, 44, 38), (42, 31, 27), (72, 55, 47), '#b8935a', '#e6c78d', '#231a17')]:
+        rng = random.Random(7)
+        im = Image.new('RGBA', (32, 64)); d = ImageDraw.Draw(im)
+        for x in range(32):
+            grain = rng.randrange(-2, 3) if name.startswith('ivory') else rng.randrange(-5, 6)
+            for y in range(64):
+                n = grain + rng.randrange(-1, 2)
+                im.putpixel((x, y), tuple(v + n for v in base) + (255,))
+        d.line((0, 0, 31, 0), fill=groove); d.line((0, 63, 31, 63), fill=groove)
+        for x in (6, 8, 10):
+            d.line((x, 1, x, 62), fill=groove); d.line((x + 1, 1, x + 1, 62), fill=light)
+        d.line((13, 1, 13, 62), fill=brass)
+        d.rectangle((26, 20, 27, 43), fill=brass); d.line((26, 20, 26, 43), fill=shine); d.line((28, 21, 28, 44), fill=shadow)
+        d.rectangle((19, 15, 20, 16), fill=brass); d.point((19, 15), fill=shine)
+        texture('block/' + name + '_top', im.crop((0, 0, 32, 32)))
+        texture('block/' + name + '_bottom', im.crop((0, 32, 32, 64)))
+        icon = Image.new('RGBA', (32, 32)); icon.alpha_composite(im.resize((14, 28), Image.Resampling.NEAREST), (9, 2))
+        texture('item/' + name, icon)
+        hinged_door(name)
+
+    body = Image.new('RGBA', (32, 32), '#b8935a'); d = ImageDraw.Draw(body)
+    for x in range(0, 32, 4): d.line((x, 0, x, 31), fill='#c8a46b')
+    texture('block/room_reader_body', body)
+    variants = {}
+    for status, color in enumerate(['#f3e3bd', '#45f294', '#ff555e']):
+        # 20x28 pixels of the sheet cover the 5x7 face: black glass, brass rim, card-and-waves mark.
+        name = f'room_reader_s{status}'
+        im = Image.new('RGBA', (32, 32), '#17151a'); d = ImageDraw.Draw(im)
+        d.rectangle((0, 0, 19, 27), fill='#17151a', outline='#d0ab70')
+        d.line((1, 1, 18, 1), fill='#2b2830')
+        d.rectangle((5, 13, 14, 19), outline=color); d.line((6, 15, 13, 15), fill=color)
+        d.line((8, 10, 11, 10), fill=color)
+        d.line((7, 7, 12, 7), fill=color); d.point([(6, 8), (13, 8)], fill=color)
+        d.line((6, 4, 13, 4), fill=color); d.point([(5, 5), (14, 5)], fill=color)
+        d.rectangle((6, 23, 13, 24), fill=color)
+        texture('block/' + name, im)
+        elem = box([5.5, 4.5, 14.5], [10.5, 11.5, 16], '#body', '#front')
+        elem['faces']['north']['uv'] = [0, 0, 10, 14]
+        elem['faces']['north']['light_emission'] = 8 if status else 0
+        model('block/' + name, {'parent': 'minecraft:block/block', 'ambientocclusion': False,
+            'textures': {'body': 'accesscontrol:block/room_reader_body', 'front': 'accesscontrol:block/' + name,
+                         'particle': 'accesscontrol:block/room_reader_body'}, 'elements': [elem]})
+        for facing, rotation in [('north', 0), ('east', 90), ('south', 180), ('west', 270)]:
+            variants[f'facing={facing},status={status}'] = {'model': 'accesscontrol:block/' + name, 'y': rotation}
+    write_json(ASSETS / 'blockstates/room_reader.json', {'variants': variants})
+    model('block/room_reader', {'parent': 'accesscontrol:block/room_reader_s0',
+        'display': {'gui': {'rotation': [25, 225, 0], 'translation': [0, 0, 0], 'scale': [1.9, 1.9, 1.9]}}})
+    item('room_reader', True)
+
+    im = Image.new('RGBA', (32, 32)); d = ImageDraw.Draw(im)
+    d.rounded_rectangle((2, 6, 29, 25), radius=2, fill='#f3ede1', outline='#b9ab93', width=1)
+    d.rectangle((3, 20, 28, 22), fill='#c6a268'); d.line((3, 20, 28, 20), fill='#ecd3a0')
+    d.ellipse((6, 9, 12, 15), outline='#a8854f', width=2)
+    d.line((12, 12, 20, 12), fill='#a8854f', width=2)
+    d.rectangle((17, 13, 17, 15), fill='#a8854f'); d.rectangle((20, 12, 20, 15), fill='#a8854f')
+    texture('item/room_card', im)
+    model('item/room_card', {'parent': 'minecraft:item/generated', 'textures': {'layer0': 'accesscontrol:item/room_card'}})
+    item('room_card')
+
+    for name in ['room_reader', 'ivory_hotel_door', 'walnut_hotel_door']:
+        conditions = [{'condition': 'minecraft:survives_explosion'}]
+        if name != 'room_reader':
+            conditions.insert(0, {'condition': 'minecraft:block_state_property', 'block': 'accesscontrol:' + name, 'properties': {'half': 'lower'}})
+        write_json(DATA / 'loot_table/blocks' / (name + '.json'), {'type': 'minecraft:block', 'pools': [
+            {'rolls': 1, 'entries': [{'type': 'minecraft:item', 'name': 'accesscontrol:' + name}], 'conditions': conditions}]})
+    for name, pattern, key in [
+            ('room_reader', ['GCG', 'GRG'], {'G': 'minecraft:gold_nugget', 'C': 'minecraft:copper_ingot', 'R': 'minecraft:redstone'}),
+            ('ivory_hotel_door', ['WGW', 'WDW', 'WGW'], {'W': 'minecraft:birch_planks', 'G': 'minecraft:gold_nugget', 'D': 'minecraft:iron_door'}),
+            ('walnut_hotel_door', ['WGW', 'WDW', 'WGW'], {'W': 'minecraft:dark_oak_planks', 'G': 'minecraft:gold_nugget', 'D': 'minecraft:iron_door'})]:
+        write_json(DATA / 'recipe' / (name + '.json'), {'type': 'minecraft:crafting_shaped', 'category': 'redstone',
+            'pattern': pattern, 'key': key, 'result': {'id': 'accesscontrol:' + name, 'count': 1}})
+    tag = ROOT / 'data/minecraft/tags/block/mineable/pickaxe.json'
+    data = json.loads(tag.read_text())
+    data['values'] += [v for v in ('accesscontrol:room_reader', 'accesscontrol:ivory_hotel_door', 'accesscontrol:walnut_hotel_door') if v not in data['values']]
+    write_json(tag, data)
+    zh = {
+        'block.accesscontrol.room_reader': '客房门禁',
+        'block.accesscontrol.ivory_hotel_door': '雅白客房门',
+        'block.accesscontrol.walnut_hotel_door': '深胡桃客房门',
+        'item.accesscontrol.room_card': '空白房卡',
+        'item.accesscontrol.room_card.bound': '%s 号房卡',
+        'message.accesscontrol.room_granted': '房卡验证通过 · 请进',
+        'message.accesscontrol.room_denied': '权限不足 · 请使用本房间的房卡',
+        'message.accesscontrol.room_unset': '权限不足 · 该门禁尚未启用',
+        'message.accesscontrol.room_saved': '门禁已设置为 %s 号房',
+        'message.accesscontrol.room_bound': '房卡已绑定 %s 号房',
+        'message.accesscontrol.room_card_used': '这张房卡已绑定 %s 号房，请使用空白房卡',
+        'message.accesscontrol.room_set_first': '请先为这台门禁设置房间号，再绑定房卡',
+        'screen.accesscontrol.room_title': '客房门禁设置',
+        'screen.accesscontrol.room_label': '房间号（1–5 位数字）',
+        'screen.accesscontrol.room_hint': '手持空白房卡潜行右键门禁，即可绑定',
+    }
+    en = dict(zip(zh, ['Guest Room Reader', 'Ivory Hotel Door', 'Walnut Hotel Door', 'Blank Room Card', 'Room %s Card',
+        'Room card accepted · Please come in', "Access denied · Use this room's card", 'Access denied · Reader not in service yet',
+        'Reader set to room %s', 'Card bound to room %s', 'This card already belongs to room %s, use a blank one',
+        'Set a room number on this reader before binding cards', 'Guest Room Reader', 'Room number (1-5 digits)',
+        'Sneak-use a blank card here to bind it']))
+    for lang, additions in [('zh_cn', zh), ('en_us', en)]:
+        path = ASSETS / f'lang/{lang}.json'; data = json.loads(path.read_text()); data.update(additions); write_json(path, data)
+
+
 if __name__ == '__main__':
-    make_cards(); make_readers(); make_doors(); make_data(); make_language(); make_sounds(); make_expansion(); make_biometrics(); make_teams_and_mask()
+    make_cards(); make_readers(); make_doors(); make_data(); make_language(); make_sounds(); make_expansion(); make_biometrics(); make_teams_and_mask(); make_hotel()
     print('Generated textures, models, blockstates, recipes, loot, translations and sounds.')

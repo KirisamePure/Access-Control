@@ -3,6 +3,7 @@ package dev.kirisame.accesscontrol.client;
 import dev.kirisame.accesscontrol.AccessControl;
 import dev.kirisame.accesscontrol.ReaderNetworking;
 import dev.kirisame.accesscontrol.BiometricNetworking;
+import dev.kirisame.accesscontrol.RoomNetworking;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.render.block.entity.BlockEntityRendererFactories;
@@ -20,5 +21,7 @@ public final class AccessControlClient implements ClientModInitializer {
                 context.client().setScreen(new ReaderConfigScreen(payload)));
         ClientPlayNetworking.registerGlobalReceiver(BiometricNetworking.OpenConfig.ID, (payload, context) ->
                 context.client().setScreen(new BiometricConfigScreen(payload)));
+        ClientPlayNetworking.registerGlobalReceiver(RoomNetworking.OpenConfig.ID, (payload, context) ->
+                context.client().setScreen(new RoomConfigScreen(payload)));
     }
 }

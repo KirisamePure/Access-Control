@@ -40,6 +40,7 @@ public final class ReaderNetworking {
         PayloadTypeRegistry.playC2S().register(SetLevel.ID, SetLevel.CODEC);
         ServerPlayNetworking.registerGlobalReceiver(SetLevel.ID, (payload, context) -> configure(context.player(), payload));
         BiometricNetworking.register();
+        RoomNetworking.register();
     }
 
     static void configure(ServerPlayerEntity player, SetLevel payload) {
@@ -78,6 +79,10 @@ public final class ReaderNetworking {
         BlockState state = world.getBlockState(pos);
         if (state.isOf(AccessControl.BIOMETRIC_READER)) {
             BiometricNetworking.open(player, pos);
+            return;
+        }
+        if (state.isOf(AccessControl.ROOM_READER)) {
+            RoomNetworking.open(player, pos);
             return;
         }
         if (state.isOf(AccessControl.READER) || state.isOf(AccessControl.SUBWAY_GATE)) {

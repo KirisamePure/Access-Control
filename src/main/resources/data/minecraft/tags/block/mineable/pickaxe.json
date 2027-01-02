@@ -9,6 +9,9 @@
     "accesscontrol:glass_sliding_tech_door",
     "accesscontrol:industrial_sliding_door",
     "accesscontrol:subway_gate",
-    "accesscontrol:biometric_reader"
+    "accesscontrol:biometric_reader",
+    "accesscontrol:room_reader",
+    "accesscontrol:ivory_hotel_door",
+    "accesscontrol:walnut_hotel_door"
   ]
 }

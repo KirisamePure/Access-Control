@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "pattern": [
+    "WGW",
+    "WDW",
+    "WGW"
+  ],
+  "key": {
+    "W": "minecraft:birch_planks",
+    "G": "minecraft:gold_nugget",
+    "D": "minecraft:iron_door"
+  },
+  "result": {
+    "id": "accesscontrol:ivory_hotel_door",
+    "count": 1
+  }
+}

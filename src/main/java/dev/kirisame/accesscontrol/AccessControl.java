@@ -2,6 +2,8 @@ package dev.kirisame.accesscontrol;
 
 import java.util.List;
 import net.fabricmc.api.ModInitializer;
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.DataResult;
 import net.fabricmc.fabric.api.event.player.UseBlockCallback;
 import net.fabricmc.fabric.api.itemgroup.v1.FabricItemGroup;
 import net.fabricmc.fabric.api.object.builder.v1.block.entity.FabricBlockEntityTypeBuilder;
@@ -14,9 +16,11 @@ import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.TallBlockItem;
 import net.minecraft.entity.EquipmentSlot;
+import net.minecraft.component.ComponentType;
 import net.minecraft.component.DataComponentTypes;
 import net.minecraft.component.type.EquippableComponent;
 import net.minecraft.item.equipment.EquipmentAssetKeys;
+import net.minecraft.network.codec.PacketCodecs;
 import net.minecraft.registry.Registries;
 import net.minecraft.registry.Registry;
 import net.minecraft.registry.RegistryKey;
@@ -54,6 +58,12 @@ public final class AccessControl implements ModInitializer {
     public static final SlidingDoorBlock GLASS_DOOR = registerBlock("glass_sliding_tech_door", new SlidingDoorBlock(settings("glass_sliding_tech_door")));
     public static final SlidingDoorBlock INDUSTRIAL_DOOR = registerBlock("industrial_sliding_door", new SlidingDoorBlock(settings("industrial_sliding_door")));
     public static final SubwayGateBlock SUBWAY_GATE = registerBlock("subway_gate", new SubwayGateBlock(settings("subway_gate").dynamicBounds()));
+    public static final RoomReaderBlock ROOM_READER = registerBlock("room_reader", new RoomReaderBlock(
+            settings("room_reader").strength(3).luminance(state -> state.get(ReaderBlock.STATUS) == 0 ? 0 : 10)));
+    public static final HotelDoorBlock IVORY_DOOR = registerBlock("ivory_hotel_door",
+            new HotelDoorBlock(settings("ivory_hotel_door").sounds(BlockSoundGroup.WOOD)));
+    public static final HotelDoorBlock WALNUT_DOOR = registerBlock("walnut_hotel_door",
+            new HotelDoorBlock(settings("walnut_hotel_door").sounds(BlockSoundGroup.WOOD)));
     // Render-only states: no item, recipe or world placement. A visible model lets the BER
     // submit the moving panel without recursively drawing an invisible door block.
     public static final DoorPanelBlock TECH_PANEL = registerBlock("tech_panel", new DoorPanelBlock(settings("tech_panel")));
@@ -71,6 +81,12 @@ public final class AccessControl implements ModInitializer {
     public static final List<AccessCardItem> CARDS = List.of(card(1), card(2), card(3), card(4));
     public static final AccessCardItem MASTER_CARD = Registry.register(Registries.ITEM, id("access_card_master"),
             new AccessCardItem(4, true, itemSettings("access_card_master").rarity(Rarity.EPIC)));
+    /** Room number of a bound room card; absent on blank ones. */
+    public static final ComponentType<String> ROOM = Registry.register(Registries.DATA_COMPONENT_TYPE, id("room"),
+            ComponentType.<String>builder().codec(Codec.STRING.validate(room -> RoomCardItem.validRoom(room) ? DataResult.success(room)
+                            : DataResult.error(() -> "Room must be 1-5 digits: " + room)))
+                    .packetCodec(PacketCodecs.string(RoomCardItem.MAX_DIGITS)).build());
+    public static final RoomCardItem ROOM_CARD = Registry.register(Registries.ITEM, id("room_card"), new RoomCardItem(itemSettings("room_card")));
     public static final Item SILICONE_MASK = Registry.register(Registries.ITEM, id("silicone_mask"), new Item(
             itemSettings("silicone_mask").maxCount(1).component(DataComponentTypes.EQUIPPABLE,
                     EquippableComponent.builder(EquipmentSlot.HEAD)
@@ -86,6 +102,9 @@ public final class AccessControl implements ModInitializer {
     public static final BlockEntityType<BiometricReaderBlockEntity> BIOMETRIC_ENTITY = Registry.register(
             Registries.BLOCK_ENTITY_TYPE, id("biometric_reader"),
             FabricBlockEntityTypeBuilder.create(BiometricReaderBlockEntity::new, BIOMETRIC_READER).build());
+    public static final BlockEntityType<RoomReaderBlockEntity> ROOM_ENTITY = Registry.register(
+            Registries.BLOCK_ENTITY_TYPE, id("room_reader"),
+            FabricBlockEntityTypeBuilder.create(RoomReaderBlockEntity::new, ROOM_READER).build());
     public static final SoundEvent GRANTED = sound("reader_granted");
     public static final SoundEvent DENIED = sound("reader_denied");
     public static final SoundEvent VOICE_WELCOME = sound("voice_welcome");
@@ -117,8 +136,8 @@ public final class AccessControl implements ModInitializer {
 
     @Override
     public void onInitialize() {
-        List<Block> blocks = List.of(READER, BIOMETRIC_READER, IRON_DOOR, IRON_WINDOW_DOOR, TECH_DOOR, TECH_WINDOW_DOOR,
-                GLASS_DOOR, INDUSTRIAL_DOOR, SUBWAY_GATE);
+        List<Block> blocks = List.of(READER, BIOMETRIC_READER, ROOM_READER, IRON_DOOR, IRON_WINDOW_DOOR, TECH_DOOR, TECH_WINDOW_DOOR,
+                GLASS_DOOR, INDUSTRIAL_DOOR, IVORY_DOOR, WALNUT_DOOR, SUBWAY_GATE);
         for (Block block : blocks) {
             Identifier id = Registries.BLOCK.getId(block);
             var itemSettings = itemSettings(id.getPath()).useBlockPrefixedTranslationKey();
@@ -131,6 +150,7 @@ public final class AccessControl implements ModInitializer {
                 .entries((context, entries) -> {
                     CARDS.forEach(entries::add);
                     entries.add(MASTER_CARD);
+                    entries.add(ROOM_CARD);
                     entries.add(SILICONE_MASK);
                     blocks.forEach(entries::add);
                 }).build());
@@ -139,7 +159,7 @@ public final class AccessControl implements ModInitializer {
         UseBlockCallback.EVENT.register((player, world, hand, hit) -> {
             var state = world.getBlockState(hit.getBlockPos());
             if (player.isSpectator() || !player.isSneaking()
-                    || !(state.isOf(READER) || state.isOf(SUBWAY_GATE) || state.isOf(BIOMETRIC_READER))) return ActionResult.PASS;
+                    || !(state.isOf(READER) || state.isOf(SUBWAY_GATE) || state.isOf(BIOMETRIC_READER) || state.isOf(ROOM_READER))) return ActionResult.PASS;
             if (hand == Hand.MAIN_HAND && player instanceof ServerPlayerEntity serverPlayer) {
                 ReaderNetworking.open(serverPlayer, state.isOf(SUBWAY_GATE)
                         ? SubwayGateBlock.center(state, hit.getBlockPos()) : hit.getBlockPos());

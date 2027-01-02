@@ -58,5 +58,20 @@
   "screen.accesscontrol.clearance_none": "白名单内的人员空手验证即可通行",
   "screen.accesscontrol.clearance_rule": "白名单内的人员还需手持 L%s 或更高级门禁卡",
   "screen.accesscontrol.mask_bypass": "可被人皮面具绕过",
-  "screen.accesscontrol.mask_hint": "面具只能冒充身份，不能代替门禁卡"
+  "screen.accesscontrol.mask_hint": "面具只能冒充身份，不能代替门禁卡",
+  "block.accesscontrol.room_reader": "客房门禁",
+  "block.accesscontrol.ivory_hotel_door": "雅白客房门",
+  "block.accesscontrol.walnut_hotel_door": "深胡桃客房门",
+  "item.accesscontrol.room_card": "空白房卡",
+  "item.accesscontrol.room_card.bound": "%s 号房卡",
+  "message.accesscontrol.room_granted": "房卡验证通过 · 请进",
+  "message.accesscontrol.room_denied": "权限不足 · 请使用本房间的房卡",
+  "message.accesscontrol.room_unset": "权限不足 · 该门禁尚未启用",
+  "message.accesscontrol.room_saved": "门禁已设置为 %s 号房",
+  "message.accesscontrol.room_bound": "房卡已绑定 %s 号房",
+  "message.accesscontrol.room_card_used": "这张房卡已绑定 %s 号房，请使用空白房卡",
+  "message.accesscontrol.room_set_first": "请先为这台门禁设置房间号，再绑定房卡",
+  "screen.accesscontrol.room_title": "客房门禁设置",
+  "screen.accesscontrol.room_label": "房间号（1–5 位数字）",
+  "screen.accesscontrol.room_hint": "手持空白房卡潜行右键门禁，即可绑定"
 }

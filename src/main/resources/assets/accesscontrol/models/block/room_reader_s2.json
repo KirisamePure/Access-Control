@@ -1,0 +1,50 @@
+{
+  "parent": "minecraft:block/block",
+  "ambientocclusion": false,
+  "textures": {
+    "body": "accesscontrol:block/room_reader_body",
+    "front": "accesscontrol:block/room_reader_s2",
+    "particle": "accesscontrol:block/room_reader_body"
+  },
+  "elements": [
+    {
+      "from": [
+        5.5,
+        4.5,
+        14.5
+      ],
+      "to": [
+        10.5,
+        11.5,
+        16
+      ],
+      "faces": {
+        "north": {
+          "texture": "#front",
+          "uv": [
+            0,
+            0,
+            10,
+            14
+          ],
+          "light_emission": 8
+        },
+        "south": {
+          "texture": "#body"
+        },
+        "east": {
+          "texture": "#body"
+        },
+        "west": {
+          "texture": "#body"
+        },
+        "up": {
+          "texture": "#body"
+        },
+        "down": {
+          "texture": "#body"
+        }
+      }
+    }
+  ]
+}

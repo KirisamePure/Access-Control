@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/door_top_left",
+  "textures": {
+    "top": "accesscontrol:block/walnut_hotel_door_top",
+    "bottom": "accesscontrol:block/walnut_hotel_door_bottom"
+  }
+}

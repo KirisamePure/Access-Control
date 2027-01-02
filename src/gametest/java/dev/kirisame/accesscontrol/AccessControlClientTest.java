@@ -444,6 +444,86 @@ public final class AccessControlClientTest implements FabricClientGameTest {
             context.waitTicks(10);
             context.runOnClient(client -> client.inGameHud.getChatHud().clear(false));
             context.takeScreenshot("biometric_clearance_levels");
+
+            hotel(context, game);
         }
+    }
+    /** Room setup, binding by sneak-use and both hotel doors, all through real input. */
+    private static void hotel(ClientGameTestContext context, net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext game) {
+        var server = game.getServer();
+        BlockPos reader = new BlockPos(103, 92, 1);
+        server.runCommand("gamemode creative @a");
+        server.runCommand("fill 92 90 -6 110 90 8 minecraft:smooth_stone");
+        server.runCommand("fill 96 91 0 108 94 0 minecraft:light_gray_concrete");
+        server.runCommand("fill 98 91 0 98 92 0 minecraft:air");
+        server.runCommand("fill 101 91 0 102 92 0 minecraft:air");
+        server.runCommand("fill 105 91 0 106 92 0 minecraft:air");
+        server.runOnServer(s -> {
+            var world = s.getOverworld();
+            // Seen from the south: an ivory single, a walnut pair beside the reader, an ivory pair.
+            record Leaf(int x, MetalDoorBlock block, net.minecraft.block.enums.DoorHinge hinge) { }
+            var left = net.minecraft.block.enums.DoorHinge.LEFT; var right = net.minecraft.block.enums.DoorHinge.RIGHT;
+            for (Leaf leaf : new Leaf[]{new Leaf(98, AccessControl.IVORY_DOOR, left), new Leaf(101, AccessControl.WALNUT_DOOR, left),
+                    new Leaf(102, AccessControl.WALNUT_DOOR, right), new Leaf(105, AccessControl.IVORY_DOOR, left), new Leaf(106, AccessControl.IVORY_DOOR, right)}) {
+                var state = leaf.block().getDefaultState().with(DoorBlock.FACING, Direction.NORTH).with(DoorBlock.HINGE, leaf.hinge());
+                BlockPos pos = new BlockPos(leaf.x(), 91, 0);
+                world.setBlockState(pos, state.with(DoorBlock.HALF, DoubleBlockHalf.LOWER), Block.NOTIFY_LISTENERS | Block.FORCE_STATE);
+                world.setBlockState(pos.up(), state.with(DoorBlock.HALF, DoubleBlockHalf.UPPER), Block.NOTIFY_LISTENERS | Block.FORCE_STATE);
+            }
+            world.setBlockState(reader, AccessControl.ROOM_READER.getDefaultState().with(ReaderBlock.FACING, Direction.SOUTH));
+            world.setBlockState(reader.east(), AccessControl.READER.getDefaultState().with(ReaderBlock.FACING, Direction.SOUTH));
+            s.getPlayerManager().getPlayerList().getFirst().getInventory().clear();
+        });
+        server.runCommand("tp @a 103.5 91 3.5 180 -1.5");
+        context.runOnClient(client -> client.player.getInventory().setSelectedSlot(0));
+        context.waitTicks(20);
+        game.getClientWorld().waitForChunksRender();
+        sneakUse(context);
+        context.waitForScreen(dev.kirisame.accesscontrol.client.RoomConfigScreen.class);
+        context.getInput().typeChars("3x0-6");
+        context.clickScreenButton("Goodbye");
+        context.takeScreenshot("hotel_room_config");
+        context.clickScreenButton("screen.accesscontrol.save");
+        context.waitTicks(5);
+        server.runOnServer(s -> {
+            var entity = (RoomReaderBlockEntity) s.getOverworld().getBlockEntity(reader);
+            if (!entity.room().equals("306") || entity.voice() != VoiceLine.GOODBYE) throw new AssertionError("Room screen saved " + entity.room());
+            var inventory = s.getPlayerManager().getPlayerList().getFirst().getInventory();
+            inventory.setStack(0, new net.minecraft.item.ItemStack(AccessControl.ROOM_CARD, 4));
+            inventory.setStack(2, RoomCardItem.bound("1204"));
+        });
+        context.waitTicks(5);
+        sneakUse(context);
+        context.waitFor(client -> RoomCardItem.room(client.player.getInventory().getStack(1)).equals("306"));
+        context.runOnClient(client -> client.player.getInventory().setSelectedSlot(2));
+        context.waitTicks(5);
+        context.getInput().pressKey(options -> options.useKey);
+        context.waitFor(client -> client.world.getBlockState(reader).get(ReaderBlock.STATUS) == 2);
+        context.runOnClient(client -> client.inGameHud.getChatHud().clear(false));
+        context.takeScreenshot("hotel_wrong_room");
+        context.runOnClient(client -> client.player.getInventory().setSelectedSlot(1));
+        context.waitTicks(AccessRules.COOLDOWN_TICKS);
+        context.getInput().pressKey(options -> options.useKey);
+        // The reader touches only the right leaf's wall: the whole pair must swing open.
+        context.waitFor(client -> client.world.getBlockState(new BlockPos(101, 91, 0)).get(DoorBlock.OPEN)
+                && client.world.getBlockState(new BlockPos(102, 91, 0)).get(DoorBlock.OPEN));
+        context.takeScreenshot("hotel_pair_open");
+        context.waitFor(client -> !client.world.getBlockState(new BlockPos(101, 91, 0)).get(DoorBlock.OPEN)
+                && !client.world.getBlockState(new BlockPos(102, 91, 0)).get(DoorBlock.OPEN));
+        server.runCommand("tp @a 102.5 91 5.5 180 4");
+        context.waitTicks(45);
+        context.runOnClient(client -> client.inGameHud.getChatHud().clear(false));
+        context.takeScreenshot("hotel_overview");
+        server.runCommand("tp @a 102.5 91 -5.5 0 4");
+        context.waitTicks(10);
+        context.runOnClient(client -> client.inGameHud.getChatHud().clear(false));
+        context.takeScreenshot("hotel_overview_inside");
+    }
+    private static void sneakUse(ClientGameTestContext context) {
+        context.getInput().holdKey(options -> options.sneakKey);
+        context.waitTick();
+        context.getInput().pressKey(options -> options.useKey);
+        context.getInput().releaseKey(options -> options.sneakKey);
+        context.waitTicks(3);
     }
 }

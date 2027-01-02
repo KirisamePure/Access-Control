@@ -7,7 +7,8 @@
   "entrypoints": {
     "fabric-gametest": [
       "dev.kirisame.accesscontrol.AccessControlGameTests",
-      "dev.kirisame.accesscontrol.BiometricGameTests"
+      "dev.kirisame.accesscontrol.BiometricGameTests",
+      "dev.kirisame.accesscontrol.HotelGameTests"
     ],
     "fabric-client-gametest": [
       "dev.kirisame.accesscontrol.AccessControlClientTest"

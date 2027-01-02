@@ -58,5 +58,20 @@
   "screen.accesscontrol.clearance_none": "Whitelisted people pass with empty hands",
   "screen.accesscontrol.clearance_rule": "Whitelisted people must also hold an L%s+ card",
   "screen.accesscontrol.mask_bypass": "Can be fooled by a skin mask",
-  "screen.accesscontrol.mask_hint": "A mask fakes identity only, never an access card"
+  "screen.accesscontrol.mask_hint": "A mask fakes identity only, never an access card",
+  "block.accesscontrol.room_reader": "Guest Room Reader",
+  "block.accesscontrol.ivory_hotel_door": "Ivory Hotel Door",
+  "block.accesscontrol.walnut_hotel_door": "Walnut Hotel Door",
+  "item.accesscontrol.room_card": "Blank Room Card",
+  "item.accesscontrol.room_card.bound": "Room %s Card",
+  "message.accesscontrol.room_granted": "Room card accepted · Please come in",
+  "message.accesscontrol.room_denied": "Access denied · Use this room's card",
+  "message.accesscontrol.room_unset": "Access denied · Reader not in service yet",
+  "message.accesscontrol.room_saved": "Reader set to room %s",
+  "message.accesscontrol.room_bound": "Card bound to room %s",
+  "message.accesscontrol.room_card_used": "This card already belongs to room %s, use a blank one",
+  "message.accesscontrol.room_set_first": "Set a room number on this reader before binding cards",
+  "screen.accesscontrol.room_title": "Guest Room Reader",
+  "screen.accesscontrol.room_label": "Room number (1-5 digits)",
+  "screen.accesscontrol.room_hint": "Sneak-use a blank card here to bind it"
 }
